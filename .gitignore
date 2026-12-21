@@ -1,0 +1,20 @@
+# Build output
+target/
+.soroban/
+.stellar/
+test_snapshots/
+
+# Secrets: never commit keys, seed phrases or env files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*secret*
+*seed*
+identity/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
