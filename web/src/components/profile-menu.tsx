@@ -55,6 +55,7 @@ export function ProfileMenu({ address }: { address: string }) {
           <button
             type="button"
             onClick={() => {
+              button.current?.focus(); // where the focus returns to when the sheet closes
               setOpen(false);
               setAsking(true);
             }}

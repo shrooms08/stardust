@@ -1,16 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import "@/styles/font-sans.css";
 import "@/styles/tokens.css";
 import "@/styles/base.css";
 import "@/styles/app.css";
 import "@/styles/landing.css";
 import "@/styles/motion.css";
 
-const sans = localFont({
-  src: "../fonts/dm-sans-latin.woff2",
-  weight: "400 600",
-  variable: "--font-sans",
-});
+// DM Sans, for everything else, is part of the stylesheet: see scripts/inline-font.mjs.
 const mono = localFont({
   src: "../fonts/dm-mono-latin.woff2",
   weight: "400",
@@ -40,7 +37,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // A script in app/(app)/layout.tsx may add an attribute here before React starts.
-    <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={mono.variable} suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );

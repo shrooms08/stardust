@@ -10,7 +10,7 @@ const contentSecurityPolicy = [
   `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
-  "font-src 'self'",
+  "font-src 'self' data:",
   `connect-src 'self' ${RPC_URL} ${HORIZON_URL}`,
   "object-src 'none'",
   "base-uri 'self'",
