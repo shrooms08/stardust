@@ -1,54 +1,68 @@
 "use client";
 
+import Link from "next/link";
+import { useState } from "react";
 import { AccountStatus } from "@/components/account-status";
+import { RollingFigure } from "@/components/figure";
+import { SavingsHero, SavingsHistory } from "@/components/savings-view";
+import { SavingsSkeleton } from "@/components/skeletons";
+import { WithdrawSheet } from "@/components/withdraw-sheet";
 import { useAccount } from "@/hooks/use-account";
-import { useSavings } from "@/hooks/use-savings";
-import { transactionUrl } from "@/lib/config";
-import type { HistoryItem } from "@/lib/history";
-import { formatMoney } from "@/lib/money";
+import { useRoundUpMoment } from "@/hooks/use-round-up-moment";
+import { type Savings, useSavings } from "@/hooks/use-savings";
+import type { History } from "@/lib/stardust";
 
 export default function SavingsPage() {
   const savings = useSavings();
-  const { history } = useAccount();
-
+  const { address, history } = useAccount();
   return (
     <>
-      <h1>Savings</h1>
+      <h1 className="sr-only">Savings</h1>
+      <div className="hero-gap" />
       <AccountStatus />
-      {savings ? (
-        <ul>
-          <li>Total saved with Stardust: {formatMoney(savings.totalSaved)}</li>
-          <li>Round-ups: {savings.roundUps}</li>
-          <li>Worth now: {formatMoney(savings.currentValue)}</li>
-          <li>Interest earned: {formatMoney(savings.yieldEarned)}</li>
-        </ul>
+      {savings && history ? (
+        <Loaded wallet={address} savings={savings} history={history} />
       ) : (
-        <p role="status">Loading your savings...</p>
-      )}
-      <h2>History</h2>
-      {!history && <p role="status">Loading your history...</p>}
-      {history && history.items.length === 0 && history.complete && <p>Nothing here yet.</p>}
-      {history && (
-        <ol>
-          {history.items.map((item) => (
-            <li key={item.id}>
-              {new Date(item.at).toLocaleString()}: {describe(item)}{" "}
-              <a href={transactionUrl(item.transaction)} target="_blank" rel="noreferrer">
-                See the transaction
-              </a>
-            </li>
-          ))}
-        </ol>
-      )}
-      {history && !history.complete && (
-        <p>Older activity is not shown. The totals above include everything.</p>
+        <SavingsSkeleton />
       )}
     </>
   );
 }
 
-function describe(item: HistoryItem): string {
-  return item.kind === "round_up"
-    ? `saved ${formatMoney(item.saved)} when paying ${formatMoney(item.paid)}`
-    : `withdrew ${formatMoney(item.amount)}`;
+function Loaded(props: { wallet: string; savings: Savings; history: History }) {
+  const { savings, history } = props;
+  const [withdrawing, setWithdrawing] = useState(false);
+  const moment = useRoundUpMoment(props.wallet, savings, history.items);
+  const empty = savings.star === 0;
+
+  return (
+    <>
+      <SavingsHero
+        stage={moment.stage}
+        flare={moment.flare}
+        total={<RollingFigure id="savings" value={savings.kept} from={moment.from} />}
+        empty={empty}
+        roundUps={savings.roundUps}
+        currentValue={savings.currentValue}
+        earned={savings.yieldEarned}
+        action={
+          empty ? (
+            <Link className="btn w block mid" href="/pay" style={{ marginTop: 12 }}>
+              Pay
+            </Link>
+          ) : (
+            <button
+              className="btn w block mid"
+              style={{ marginTop: 12 }}
+              onClick={() => setWithdrawing(true)}
+            >
+              Withdraw
+            </button>
+          )
+        }
+      />
+      <SavingsHistory items={history.items} complete={history.complete} />
+      <WithdrawSheet open={withdrawing} onClose={() => setWithdrawing(false)} />
+    </>
+  );
 }

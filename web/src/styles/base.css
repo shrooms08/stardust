@@ -1,0 +1,376 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--page);
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--bar) + 8px);
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+a {
+  color: inherit;
+}
+button {
+  font: inherit;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.on-dark :focus-visible {
+  outline-color: #fff;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 13px;
+}
+.d {
+  color: var(--dim);
+}
+.lbl {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--g2);
+}
+.note {
+  font-size: 13px;
+  color: var(--g1);
+  line-height: 1.4;
+}
+.note.lg {
+  font-size: 15px;
+}
+.note.dashed {
+  padding: 14px 16px;
+  border-radius: var(--r-field);
+  border: 1px dashed var(--g3);
+  font-size: 15px;
+}
+
+/* The bar at the top of every screen */
+.notice {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: var(--bar);
+  padding-top: env(safe-area-inset-top, 0px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--g1);
+  background: var(--notice);
+}
+.notice i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+/* Buttons */
+.btn {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 28px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.btn.w {
+  background: #fff;
+  color: var(--ink);
+}
+.btn.o {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+.btn.q {
+  background: var(--page);
+  color: var(--ink);
+}
+.btn.block {
+  width: 100%;
+}
+.btn.mid {
+  height: 52px;
+}
+.btn.sm {
+  height: 44px;
+  font-size: 14px;
+  padding: 0 20px;
+}
+.btn:disabled {
+  opacity: 0.4;
+}
+.rnd {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink2);
+  color: #fff;
+}
+.ic {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+}
+.ic.pale {
+  background: var(--page);
+}
+.ic.ink {
+  background: var(--ink);
+  color: #fff;
+}
+.ic.lg {
+  width: 48px;
+  height: 48px;
+}
+
+/* Every tap answers at once, before anything loads */
+.btn,
+.rnd,
+.act b,
+.shop,
+.press {
+  transition: transform 80ms var(--ease-out), opacity var(--fast), background-color var(--fast);
+}
+.btn:active:not(:disabled),
+.rnd:active,
+.act:active:not([aria-disabled="true"]) b,
+.shop:active,
+.press:active {
+  transform: scale(0.97);
+}
+
+/* The prismatic glow: only for the star, and for money being saved */
+.pglow {
+  position: relative;
+}
+.line.save::after,
+.pglow::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -4px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--prism);
+  filter: blur(7px);
+}
+
+/* Dust */
+.dust {
+  --reach: 22%;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.dust .tile-layer {
+  position: absolute;
+  inset: 0;
+  background-size: 640px 640px;
+  opacity: 0.75;
+}
+.dust.dark .tile-layer {
+  opacity: 0.5;
+}
+.dust.edge .tile-layer {
+  mask: linear-gradient(90deg, #000, transparent 26%, transparent 74%, #000);
+}
+.dust i {
+  position: absolute;
+  color: #fff;
+  opacity: 0;
+}
+.dust.dark i {
+  color: var(--ink);
+}
+.dust i.speck {
+  border-radius: 50%;
+  background: currentColor;
+}
+.dust i svg {
+  display: block;
+  fill: currentColor;
+}
+
+/* The star */
+.star {
+  position: relative;
+  flex: none;
+}
+.star img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.6s;
+}
+.star .core {
+  position: absolute;
+  inset: 30%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%);
+  transition: opacity 0.6s, transform 0.6s var(--ease-out);
+}
+.star .halo {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background: var(--prism-ring);
+  filter: blur(20px);
+  opacity: 0;
+  transition: opacity 0.6s, transform 0.6s var(--ease-out);
+}
+.star .orbit {
+  position: absolute;
+  inset: -10%;
+}
+.star .orbit i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff;
+}
+.star.s0 .swirl {
+  opacity: 0.5;
+}
+.star.s0 .pt {
+  opacity: 0.3;
+}
+.star.s0 .core {
+  opacity: 0;
+}
+.star.s1 .swirl {
+  opacity: 0.55;
+}
+.star.s1 .core {
+  transform: scale(0.75);
+}
+.star.s2 .swirl {
+  opacity: 0.85;
+}
+.star.s2 .halo {
+  opacity: 0.45;
+}
+.star.s3 .halo {
+  opacity: 0.75;
+  transform: scale(1.33);
+}
+.star.s3 .core {
+  transform: scale(1.4);
+}
+
+/* Big figures */
+.big {
+  font-size: 56px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.big.xl {
+  font-size: 72px;
+}
+.big.md {
+  font-size: 48px;
+}
+.big.none {
+  color: var(--dim);
+}
+.on-pale .d {
+  color: var(--dim-pale);
+}
+.roll {
+  display: inline-block;
+  position: relative;
+  height: 1em;
+  vertical-align: top;
+  /* clips above and below only, so tightly set digits keep their edges */
+  clip-path: inset(0 -0.2em);
+}
+.roll .width {
+  visibility: hidden;
+}
+.roll .strip {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform: translateY(calc(var(--digit) * -1em));
+  transition: transform 600ms var(--ease-out);
+  transition-delay: calc(var(--place) * 40ms);
+}
+.roll .strip > span {
+  display: block;
+  height: 1em;
+}
+
+/* Skeletons */
+.sk {
+  display: block;
+  background: var(--g3);
+  border-radius: 10px;
+}
+.hero .sk {
+  background: #2e2e32;
+}
+@media (max-width: 719px) {
+  .dust {
+    --reach: 14px; /* the margin beside the text */
+  }
+  /* Fewer moving specks on phones */
+  .dust i:nth-of-type(n + 15) {
+    display: none;
+  }
+}

@@ -64,12 +64,30 @@ export function yieldEarned(stats: {
   return earned > 0n ? earned : 0n;
 }
 
-/** "3.40", rounded to the nearest cent. Amounts under a cent keep their digits: "0.0000011". */
+/** The part of the savings that came from round-ups and is still there, without the interest. */
+export function keptSavings(stats: {
+  currentValue: bigint;
+  totalWithdrawn: bigint;
+  totalSaved: bigint;
+}): bigint {
+  const kept = stats.totalSaved - stats.totalWithdrawn;
+  if (kept < 0n) return 0n;
+  return kept < stats.currentValue ? kept : stats.currentValue;
+}
+
+/** "3.40", rounded to the nearest cent. Screens never show more than two decimals. */
 export function formatMoney(amount: bigint): string {
-  if (amount > 0n && amount < CENT) {
-    return `0.${amount.toString().padStart(7, "0").replace(/0+$/, "")}`;
-  }
   return formatCents((amount + CENT / 2n) / CENT);
+}
+
+/** Whether an amount would be shown as "0.00". */
+export function showsAsZero(amount: bigint): boolean {
+  return amount < CENT / 2n;
+}
+
+/** Interest, which is often a fraction of a cent: "less than 0.01". */
+export function formatEarned(amount: bigint): string {
+  return amount > 0n && amount < CENT ? "less than 0.01" : formatMoney(amount);
 }
 
 /**

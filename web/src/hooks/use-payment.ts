@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { type SaveStatus, explainAmountProblem, explainRecipientProblem, explainSaveStatus } from "@/lib/messages";
+import {
+  type SaveStatus,
+  explainAmountProblem,
+  explainRecipientProblem,
+  explainSaveStatus,
+  isOutcomeUnknown,
+} from "@/lib/messages";
 import { type PaymentPreview, parseAmount, previewPayment } from "@/lib/money";
 import { checkRecipient, shortAddress } from "@/lib/recipient";
 import { pay } from "@/lib/stardust";
@@ -13,7 +19,8 @@ export type PaymentStep =
   | { step: "choose" }
   /** Waiting for a yes. `canPay` is false when the balance is too low for the payment itself. */
   | { step: "confirm"; payee: Payee; preview: PaymentPreview; canPay: boolean }
-  | { step: "paying"; payee: Payee; preview: PaymentPreview }
+  /** `approved` turns true when the passkey check is done and only the network is left. */
+  | { step: "paying"; payee: Payee; preview: PaymentPreview; approved: boolean }
   /** What really happened, from the contract. `notSaved` says why nothing was saved. */
   | {
       step: "done";
@@ -24,7 +31,8 @@ export type PaymentStep =
       status: SaveStatus;
       notSaved: string | null;
     }
-  | { step: "failed"; payee: Payee; message: string };
+  /** `unknown` means the payment may have gone through after all. */
+  | { step: "failed"; payee: Payee; message: string; unknown: boolean };
 
 export type Payment = {
   /** False until the balance is known. */
@@ -47,9 +55,11 @@ export function usePayment(): Payment {
   const { address, balance, refresh } = useAccount();
   const [order, setOrder] = useState<Order | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [approved, setApproved] = useState(false);
   const payment = useAction(async ({ payee, amount }: Order) => {
+    setApproved(false);
     try {
-      return await pay(address, payee.address, amount);
+      return await pay(address, payee.address, amount, () => setApproved(true));
     } finally {
       void refresh(); // also after a failure, because the outcome may be unknown
     }
@@ -63,7 +73,7 @@ export function usePayment(): Payment {
 
   return {
     ready: balance !== null,
-    current: describeStep(order, balance, payment.state),
+    current: describeStep(order, balance, payment.state, approved),
     formError,
     chooseShop: (payee, price) => choose({ payee, amount: price }),
     chooseOther: (addressText, amountText) => {
@@ -88,6 +98,7 @@ function describeStep(
   order: Order | null,
   balance: bigint | null,
   state: ReturnType<typeof useAction<[Order], Awaited<ReturnType<typeof pay>>>>["state"],
+  approved: boolean,
 ): PaymentStep {
   if (!order || balance === null) return { step: "choose" };
   const { payee, amount } = order;
@@ -96,10 +107,15 @@ function describeStep(
     case "idle":
       return { step: "confirm", payee, preview, canPay: preview.outcome !== "balance_too_low" };
     case "working":
-      return { step: "paying", payee, preview };
+      return { step: "paying", payee, preview, approved };
     case "done":
       return { step: "done", payee, ...state.result, notSaved: explainSaveStatus(state.result.status) };
     case "failed":
-      return { step: "failed", payee, message: state.message };
+      return {
+        step: "failed",
+        payee,
+        message: state.message,
+        unknown: isOutcomeUnknown(state.error),
+      };
   }
 }

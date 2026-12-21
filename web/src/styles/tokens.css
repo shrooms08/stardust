@@ -1,0 +1,31 @@
+/* Every colour, size and timing of the design. From the Tokens frame in design/Stardust.html. */
+:root {
+  --ink: #151517;
+  --ink2: #222225;
+  --page: #eeeeec;
+  --card: #fff;
+  --notice: #e3e3e0;
+  --g1: #5e5e5b; /* secondary text on pale */
+  --g2: #a3a3a0; /* secondary text on dark */
+  --g3: #dcdcd8; /* borders, skeletons */
+  --dim: #8a8a87; /* decimals of big figures on dark */
+  --dim-pale: #757572; /* the same on pale */
+  --ok: #2fbf71;
+  --err: #b4483f;
+  --prism: linear-gradient(90deg, #7fb2ff, #86e3b0, #f4e38a, #ffa6d3);
+  --prism-ring: conic-gradient(#7fb2ff, #86e3b0, #f4e38a, #ffa6d3, #7fb2ff);
+
+  --r-hero: 36px;
+  --r-sheet: 32px;
+  --r-card: 20px;
+  --r-field: 16px;
+  --r-pill: 999px;
+  --float: 0 12px 40px rgba(21, 21, 23, 0.14);
+
+  --fast: 120ms;
+  --base: 240ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  --bar: calc(32px + env(safe-area-inset-top, 0px));
+}

@@ -1,6 +1,6 @@
 /** Reads and calls the Stardust contract. All amounts are USDC base units. */
 import { Address, Contract, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { NETWORK_PASSPHRASE, RPC_URL, STARDUST, USDC } from "./config";
+import { NETWORK_PASSPHRASE, RPC_URL, STARDUST, TEST_DOLLARS_SENDER, USDC } from "./config";
 import { type HistoryItem, isHistoryComplete, sortNewestFirst } from "./history";
 import type { SaveStatus } from "./messages";
 import { signAndSend } from "./wallet";
@@ -24,25 +24,31 @@ const server = new rpc.Server(RPC_URL);
 const address = (value: string) => new Address(value).toScVal();
 const amountOf = (value: bigint) => nativeToScVal(value, { type: "i128" });
 
-export async function pay(from: string, to: string, amount: bigint): Promise<Receipt> {
-  const { hash, value } = await send("pay", [
-    address(from),
-    address(to),
-    address(USDC),
-    amountOf(amount),
-  ]);
+/** `approved` is called when the passkey check is done and only the network is left. */
+export async function pay(
+  from: string,
+  to: string,
+  amount: bigint,
+  approved?: () => void,
+): Promise<Receipt> {
+  const args = [address(from), address(to), address(USDC), amountOf(amount)];
+  const { hash, value } = await send("pay", args, approved);
   const receipt = value as { paid: bigint; saved: bigint; status: [SaveStatus] };
   return { hash, paid: receipt.paid, saved: receipt.saved, status: receipt.status[0] };
 }
 
 /** Withdraws `amount`, or everything if the savings are worth less. */
-export async function withdraw(user: string, amount: bigint): Promise<Withdrawal> {
-  const { hash, value } = await send("withdraw", [address(user), amountOf(amount)]);
+export async function withdraw(
+  user: string,
+  amount: bigint,
+  approved?: () => void,
+): Promise<Withdrawal> {
+  const { hash, value } = await send("withdraw", [address(user), amountOf(amount)], approved);
   return { hash, amount: value as bigint };
 }
 
-export async function withdrawAll(user: string): Promise<Withdrawal> {
-  const { hash, value } = await send("withdraw_all", [address(user)]);
+export async function withdrawAll(user: string, approved?: () => void): Promise<Withdrawal> {
+  const { hash, value } = await send("withdraw_all", [address(user)], approved);
   return { hash, amount: value as bigint };
 }
 
@@ -72,8 +78,9 @@ const LEDGERS_PER_REQUEST = 10_000;
 const EVENTS_PER_REQUEST = 200;
 
 /**
- * The user's round-ups and withdrawals, newest first. The network keeps events for 7 days. Reading
- * starts at the newest ledger and stops as soon as the list accounts for everything in `stats`.
+ * The user's activity, newest first. The network keeps events for 7 days. Reading starts at the newest
+ * ledger and stops as soon as the list accounts for every round-up and withdrawal in `stats`. Payments
+ * without a saving and test dollars come along in the same requests, as far back as those go.
  */
 export async function readHistory(user: string, stats: Stats): Promise<History> {
   const { oldestLedger, latestLedger } = await server.getHealth();
@@ -85,6 +92,19 @@ export async function readHistory(user: string, stats: Stats): Promise<History> 
       topics: [
         [symbol("round_up"), address(user).toXdr("base64"), "*"],
         [symbol("withdraw"), address(user).toXdr("base64")],
+        [symbol("save_skipped"), address(user).toXdr("base64"), "*"],
+      ],
+    },
+    {
+      type: "contract",
+      contractIds: [USDC],
+      topics: [
+        [
+          symbol("transfer"),
+          address(TEST_DOLLARS_SENDER).toXdr("base64"),
+          address(user).toXdr("base64"),
+          "*",
+        ],
       ],
     },
   ];
@@ -93,7 +113,7 @@ export async function readHistory(user: string, stats: Stats): Promise<History> 
   let end = latestLedger + 1;
   // The oldest ledgers can disappear while we read, so stay a few minutes away from them.
   const oldest = oldestLedger + 50;
-  while (!isHistoryComplete(items, stats) && end > oldest) {
+  do {
     const start = Math.max(oldest, end - LEDGERS_PER_REQUEST);
     let page = await server.getEvents({
       filters,
@@ -108,16 +128,24 @@ export async function readHistory(user: string, stats: Stats): Promise<History> 
     }
     items = sortNewestFirst([...items, ...found.map(toHistoryItem)]);
     end = start;
-  }
+  } while (!isHistoryComplete(items, stats) && end > oldest);
   return { items, complete: isHistoryComplete(items, stats) };
 }
 
 function toHistoryItem(event: rpc.Api.EventResponse): HistoryItem {
   const [name, , recipient] = event.topic.map((topic) => scValToNative(topic) as string);
   const entry = { id: event.id, at: event.ledgerClosedAt, transaction: event.txHash };
-  if (name === "withdraw") {
-    const { amount } = scValToNative(event.value) as { amount: bigint };
-    return { ...entry, kind: "withdrawal", amount };
+  switch (name) {
+    case "withdraw": {
+      const { amount } = scValToNative(event.value) as { amount: bigint };
+      return { ...entry, kind: "withdrawal", amount };
+    }
+    case "save_skipped": {
+      const { paid, reason } = scValToNative(event.value) as { paid: bigint; reason: [SaveStatus] };
+      return { ...entry, kind: "payment", recipient, paid, reason: reason[0] };
+    }
+    case "transfer":
+      return { ...entry, kind: "test_dollars", amount: scValToNative(event.value) as bigint };
   }
   const { paid, saved } = scValToNative(event.value) as { paid: bigint; saved: bigint };
   return { ...entry, kind: "round_up", recipient, paid, saved };
@@ -143,8 +171,12 @@ async function simulate(contractId: string, method: string, args: xdr.ScVal[]) {
 }
 
 /** Runs a call that changes something. Simulating first means refusals show before the passkey. */
-async function send(method: string, args: xdr.ScVal[]): Promise<{ hash: string; value: unknown }> {
-  const hash = await signAndSend(await simulate(STARDUST, method, args));
+async function send(
+  method: string,
+  args: xdr.ScVal[],
+  approved?: () => void,
+): Promise<{ hash: string; value: unknown }> {
+  const hash = await signAndSend(await simulate(STARDUST, method, args), approved);
   const confirmed = await server.pollTransaction(hash, { attempts: 10 });
   if (confirmed.status !== rpc.Api.GetTransactionStatus.SUCCESS || !confirmed.returnValue) {
     throw new Error(`Transaction confirmation timed out: ${hash}`);

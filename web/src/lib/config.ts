@@ -8,6 +8,12 @@ export const STARDUST = "CCKBOAYMPFVUOHNTKGJYIHAQCJADWV5IYO4T63FZIM5OTNSSUOEXQDO
 export const USDC = "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU";
 export const USDC_UNIT = 10_000_000n;
 
+/** Round-ups needed for star stages 1, 2 and 3. Without savings the star is at stage 0. */
+export const STAR_STAGES = [1, 2, 4];
+
+/** The live site's account that sends test dollars, used to recognise them in the activity list. */
+export const TEST_DOLLARS_SENDER = "GAAR6YMJ2YAQWKTWEJR4PQ6WZ2T2DM27WU5HGMZ2F2UY4UUR47TW7CZD";
+
 /** How much "Get test dollars" sends. */
 export const TEST_DOLLARS = 50n * USDC_UNIT;
 
@@ -48,6 +54,9 @@ export const SHOPS: Shop[] = [
 export const ACCOUNT_WASM_HASH =
   "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
 export const WEBAUTHN_VERIFIER = "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F";
+
+export const CODE_URL = "https://github.com/shrooms08/stardust";
+export const CONTRACT_URL = `https://stellar.expert/explorer/testnet/contract/${STARDUST}`;
 
 export function transactionUrl(hash: string): string {
   return `https://stellar.expert/explorer/testnet/tx/${hash}`;

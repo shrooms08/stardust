@@ -10,7 +10,8 @@ export type ActionState<T> =
 
 export type Action<Args extends unknown[], T> = {
   state: ActionState<T>;
-  run: (...args: Args) => Promise<void>;
+  /** Resolves with the outcome, or with null if it was already working. */
+  run: (...args: Args) => Promise<ActionState<T> | null>;
   reset: () => void;
 };
 
@@ -26,17 +27,19 @@ export function useAction<Args extends unknown[], T>(
   const working = useRef(false);
 
   const run = async (...args: Args) => {
-    if (working.current) return;
+    if (working.current) return null;
     working.current = true;
     setState({ status: "working" });
+    let outcome: ActionState<T>;
     try {
-      setState({ status: "done", result: await action(...args) });
+      outcome = { status: "done", result: await action(...args) };
     } catch (error) {
       console.error(error);
-      setState({ status: "failed", message: explain(error), error });
-    } finally {
-      working.current = false;
+      outcome = { status: "failed", message: explain(error), error };
     }
+    working.current = false;
+    setState(outcome);
+    return outcome;
   };
 
   const reset = useCallback(() => {

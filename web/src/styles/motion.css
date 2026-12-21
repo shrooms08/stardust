@@ -1,0 +1,230 @@
+/* Everything here moves only opacity and transform, so it stays off the main thread. Sections that are
+   off screen are paused by components/pause-offscreen.tsx, and hidden tabs by the browser. */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  50% {
+    opacity: var(--o);
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 30;
+  }
+}
+@keyframes glow-once {
+  0% {
+    opacity: 0.2;
+    transform: scaleX(0.6);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.15, 1.8);
+  }
+}
+@keyframes pop-once {
+  45% {
+    transform: scale(1.04);
+  }
+}
+/* One speck of a round-up: it turns around the star while it falls in */
+@keyframes orbit-in {
+  from {
+    transform: rotate(var(--from));
+  }
+  to {
+    transform: rotate(calc(var(--from) + 230deg));
+  }
+}
+@keyframes fall-in {
+  0% {
+    transform: translateX(var(--far)) scale(0.6);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(0) scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes flare {
+  40% {
+    opacity: 1;
+    transform: scale(1.7);
+  }
+}
+@keyframes progress-start {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(-30%);
+  }
+}
+@keyframes progress-wait {
+  to {
+    transform: translateX(-6%);
+  }
+}
+
+.star .swirl {
+  animation: spin 160s linear infinite;
+}
+.star .orbit {
+  animation: spin 48s linear infinite;
+}
+.dust i {
+  animation: twinkle var(--t) ease-in-out var(--delay) infinite;
+}
+.paused,
+.paused * {
+  animation-play-state: paused !important;
+}
+.sk,
+.fingerprint span {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.fingerprint span {
+  animation-duration: 2s;
+}
+.act.busy b {
+  animation: pulse 1s ease-in-out infinite;
+}
+.appear {
+  animation: appear 200ms ease-out;
+}
+.badge path {
+  stroke-dasharray: 30;
+  animation: draw 450ms var(--ease-out);
+}
+.saved-pill {
+  animation: pop-once 700ms 150ms var(--ease-out);
+}
+.saved-pill::after {
+  animation: glow-once 900ms 150ms var(--ease-out) backwards;
+}
+.burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.burst i {
+  position: absolute;
+  animation: orbit-in 800ms var(--wait) cubic-bezier(0.4, 0, 0.7, 1) both;
+}
+.burst i::before {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 50%;
+  background: var(--tint, #fff);
+  animation: fall-in 800ms var(--wait) cubic-bezier(0.4, 0, 0.7, 1) both;
+}
+.burst b {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  margin: -36px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 65%);
+  opacity: 0;
+  animation: flare 420ms 760ms ease-out;
+}
+.btn.track .fill {
+  animation:
+    progress-start 1200ms var(--ease-out) forwards,
+    progress-wait 25s 1200ms linear forwards;
+}
+.btn.track.complete .fill {
+  animation: none;
+  transform: translateX(0);
+  transition: transform 240ms var(--ease-out);
+}
+.btn.hold .fill {
+  transition: transform 200ms var(--ease-out);
+}
+.btn.hold.holding .fill {
+  transform: translateX(0);
+  transition: transform 1200ms linear;
+}
+.btn.hold.held .fill {
+  transform: translateX(0);
+  transition: none;
+}
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .star .swirl,
+  .star .orbit,
+  .sk,
+  .fingerprint span,
+  .act.busy b,
+  .badge path,
+  .saved-pill,
+  .saved-pill::after {
+    animation: none;
+  }
+  .burst {
+    display: none;
+  }
+  /* The dust stands still */
+  .dust i {
+    animation: none;
+    opacity: calc(var(--o) * 0.6);
+  }
+  .roll .strip {
+    transition: none;
+  }
+  .col {
+    transition: none;
+  }
+  .btn,
+  .rnd,
+  .act b,
+  .shop,
+  .press {
+    transition: opacity var(--fast);
+  }
+  .btn:active:not(:disabled),
+  .rnd:active,
+  .act:active:not([aria-disabled="true"]) b,
+  .shop:active,
+  .press:active {
+    transform: none;
+    opacity: 0.7;
+  }
+}

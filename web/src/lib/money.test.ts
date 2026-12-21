@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatEarned,
   formatMoney,
   formatMoneyDown,
+  keptSavings,
   parseAmount,
   previewPayment,
   roundUpOf,
@@ -115,9 +117,9 @@ describe("formatting", () => {
     [3_4000000n, "3.40"],
     [5999999n, "0.60"],
     [1234_5000000n, "1,234.50"],
-    [99999n, "0.0099999"],
-    [11n, "0.0000011"],
-    [1000n, "0.0001"],
+    [99999n, "0.01"],
+    [11n, "0.00"],
+    [1_3500002n, "1.35"],
   ])("shows %s as %s", (amount, text) => {
     expect(formatMoney(amount)).toBe(text);
   });
@@ -130,5 +132,31 @@ describe("formatting", () => {
 
   it("does not turn Blend's rounding by one unit into a missing cent", () => {
     expect(formatMoneyDown(4_5999999n)).toBe("4.60");
+  });
+});
+
+it("never shows interest under a cent as a long number", () => {
+  expect(formatEarned(0n)).toBe("0.00");
+  expect(formatEarned(2n)).toBe("less than 0.01");
+  expect(formatEarned(99999n)).toBe("less than 0.01");
+  expect(formatEarned(100000n)).toBe("0.01");
+  expect(formatEarned(1_2300000n)).toBe("1.23");
+});
+
+describe("keptSavings", () => {
+  const stats = (totalSaved: bigint, totalWithdrawn: bigint, currentValue: bigint) => ({
+    totalSaved,
+    totalWithdrawn,
+    currentValue,
+  });
+
+  it("is what was saved and not taken out, without the interest", () => {
+    expect(keptSavings(stats(1_3500000n, 0n, 1_3500002n))).toBe(1_3500000n);
+    expect(keptSavings(stats(1_3500000n, 5000000n, 8500002n))).toBe(8500000n);
+  });
+
+  it("is never more than what is there, or less than nothing", () => {
+    expect(keptSavings(stats(6000000n, 0n, 5999999n))).toBe(5999999n);
+    expect(keptSavings(stats(1_3500000n, 1_3500002n, 0n))).toBe(0n);
   });
 });

@@ -32,3 +32,12 @@ it("sorts newest first, drops duplicates and finds the latest round-up", () => {
   expect(latestRoundUp(items)).toBe(5n);
   expect(latestRoundUp([withdrawal("3", 4n)])).toBeNull();
 });
+
+it("does not let payments without savings or test dollars count towards completeness", () => {
+  const extra: HistoryItem[] = [
+    { kind: "payment", id: "9", at: "", transaction: "9", recipient: "G", paid: 1n, reason: "ExactAmount" },
+    { kind: "test_dollars", id: "8", at: "", transaction: "8", amount: 50n },
+  ];
+  expect(isHistoryComplete(extra, { roundUps: 1, totalWithdrawn: 0n })).toBe(false);
+  expect(latestRoundUp(extra)).toBeNull();
+});

@@ -11,6 +11,8 @@ export type Health = {
   status: "ok";
   network: "testnet";
   contract: string;
+  /** The version of the code that is running. Null outside Railway. */
+  commit: string | null;
   /** Null when it could not be checked just now. */
   feeAccountsFunded: boolean | null;
   /** Rounded down to hundreds. Null when it could not be checked just now. */
@@ -28,7 +30,8 @@ export async function readHealth(): Promise<Health> {
     cached = { at: Date.now(), accounts: readAccounts() };
   }
   const accounts = await cached.accounts;
-  return { status: "ok", network: "testnet", contract: STARDUST, ...accounts };
+  const commit = process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? null;
+  return { status: "ok", network: "testnet", contract: STARDUST, commit, ...accounts };
 }
 
 async function readAccounts() {

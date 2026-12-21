@@ -47,6 +47,8 @@ export function isWithdrawRefused(error: unknown): boolean {
   return contractErrorCode(error) === WITHDRAW_FAILED;
 }
 
+const OUTCOME_UNKNOWN = /confirmation timed out|request timed out|ended as NOT_FOUND/i;
+
 const KNOWN_FAILURES: [pattern: RegExp, message: string][] = [
   [
     /NotAllowedError|AbortError/,
@@ -58,7 +60,7 @@ const KNOWN_FAILURES: [pattern: RegExp, message: string][] = [
   ],
   [/RATE_LIMITED/, "Too many requests in a short time. Wait a few minutes and try again."],
   [
-    /confirmation timed out|request timed out|ended as NOT_FOUND/i,
+    OUTCOME_UNKNOWN,
     "We could not confirm whether this went through. Check your balance and history before you try again.",
   ],
   [
@@ -77,6 +79,11 @@ const KNOWN_FAILURES: [pattern: RegExp, message: string][] = [
   [/WalletCodeNotAcceptedError/, "This wallet was changed in another app and cannot be opened here."],
   [/Failed to fetch|NetworkError|Load failed/, "The connection failed. Check your internet and try again."],
 ];
+
+/** Whether the transaction may or may not have gone through. */
+export function isOutcomeUnknown(error: unknown): boolean {
+  return chain(error).some((e) => OUTCOME_UNKNOWN.test(e.message));
+}
 
 /** One or two plain sentences for any error. */
 export function explainError(error: unknown): string {
@@ -105,13 +112,13 @@ export function explainSaveStatus(status: SaveStatus): string | null {
     case "Saved":
       return null;
     case "ExactAmount":
-      return "Nothing was saved, because the payment was already a whole amount.";
+      return "This amount is already a whole number.";
     case "TooSmall":
-      return "Nothing was saved, because the round-up was too small for the savings pool.";
+      return "The round-up was too small for the savings pool.";
     case "InsufficientBalance":
-      return "Nothing was saved, because there was not enough left in your wallet for the round-up.";
+      return "There was not enough left in your wallet for the round-up.";
     case "DepositFailed":
-      return "Nothing was saved, because the savings pool refused the deposit. The round-up stayed in your wallet.";
+      return "The savings pool refused the deposit, so the round-up stayed in your wallet.";
   }
 }
 
@@ -148,7 +155,7 @@ export function testDollarsArrived(): string {
 export function explainTestDollars(refusal: TestDollarsRefusal): string {
   switch (refusal) {
     case "already_claimed":
-      return "This wallet has already received test dollars. Each wallet can get them once.";
+      return `You have already claimed your ${TEST_DOLLARS / USDC_UNIT} test dollars.`;
     case "daily_cap":
       return "All of today's test dollars have been given out. Please come back tomorrow.";
     case "rate_limited":

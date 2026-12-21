@@ -6,6 +6,7 @@ import {
   explainSaveStatus,
   explainSignInError,
   explainTestDollars,
+  isOutcomeUnknown,
   isWithdrawRefused,
   testDollarsArrived,
 } from "./messages";
@@ -101,4 +102,11 @@ describe("explainSignInError", () => {
     const unknown = new Error("Smart account contract not found on-chain for credential x");
     expect(explainSignInError(unknown)).toBe(explainError(unknown));
   });
+});
+
+it("knows when it cannot tell whether money moved", () => {
+  expect(isOutcomeUnknown(new Error("Transaction confirmation timed out"))).toBe(true);
+  expect(isOutcomeUnknown(new Error("Relayer request timed out"))).toBe(true);
+  expect(isOutcomeUnknown(simulationError(4))).toBe(false);
+  expect(isOutcomeUnknown(Object.assign(new Error("x"), { name: "NotAllowedError" }))).toBe(false);
 });

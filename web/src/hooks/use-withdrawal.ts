@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { explainAmountProblem, isWithdrawRefused } from "@/lib/messages";
+import { explainAmountProblem, isOutcomeUnknown, isWithdrawRefused } from "@/lib/messages";
 import { formatMoney, parseAmount } from "@/lib/money";
 import { type Withdrawal, withdraw, withdrawAll } from "@/lib/stardust";
 import { useAccount } from "./use-account";
@@ -7,6 +7,10 @@ import { type ActionState, useAction } from "./use-action";
 
 export type WithdrawalFlow = {
   state: ActionState<Withdrawal>;
+  /** While working: the passkey check is done and only the network is left. */
+  approved: boolean;
+  /** After a failure: the withdrawal may have gone through after all. */
+  outcomeUnknown: boolean;
   /** A problem with the typed amount. */
   formError: string | null;
   /** Withdraws the amount as typed. */
@@ -14,6 +18,8 @@ export type WithdrawalFlow = {
   withdrawEverything: () => void;
   /** Set when the savings pool refused. Repeats the same withdrawal with a new passkey check. */
   retry: (() => void) | null;
+  /** Back to the form after a result. */
+  reset: () => void;
 };
 
 /** `null` means everything. */
@@ -23,9 +29,14 @@ export function useWithdrawal(): WithdrawalFlow {
   const { address, stats, refresh } = useAccount();
   const [formError, setFormError] = useState<string | null>(null);
   const [last, setLast] = useState<Request>(null);
-  const { state, run } = useAction(async (request: Request) => {
+  const [approved, setApproved] = useState(false);
+  const { state, run, reset } = useAction(async (request: Request) => {
+    setApproved(false);
+    const onApproved = () => setApproved(true);
     try {
-      return await (request === null ? withdrawAll(address) : withdraw(address, request));
+      return await (request === null
+        ? withdrawAll(address, onApproved)
+        : withdraw(address, request, onApproved));
     } finally {
       void refresh(); // also after a failure, because the outcome may be unknown
     }
@@ -39,6 +50,12 @@ export function useWithdrawal(): WithdrawalFlow {
 
   return {
     state,
+    approved,
+    outcomeUnknown: state.status === "failed" && isOutcomeUnknown(state.error),
+    reset: () => {
+      setFormError(null);
+      reset();
+    },
     formError,
     withdrawSome: (amountText) => {
       const parsed = parseAmount(amountText);
