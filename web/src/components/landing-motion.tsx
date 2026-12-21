@@ -154,63 +154,32 @@ function scrubWithScroll(root: HTMLElement): () => void {
   };
 }
 
-/** How near the pointer has to be, and how far things move. */
+/** How near the pointer has to be, and how far the button moves. */
 const MAGNET = { reach: 90, pull: 0.14, most: 6 };
-const DRIFT = { reach: 90, most: 9 };
 
 /**
- * With a mouse or trackpad only: the main button leans toward the pointer, and specks of dust near
- * it step aside. The spring back is a CSS transition (styles/motion.css).
+ * With a mouse or trackpad only: the main button leans toward the pointer. The spring back is a CSS
+ * transition (styles/motion.css). The stardust's own pointer effects are in star-layer.tsx.
  */
 function followPointer(root: HTMLElement): () => void {
   const magnet = root.querySelector<HTMLButtonElement>(".cta .btn.w");
-  const pushed = new Map<HTMLElement, [number, number]>();
   let x = 0;
   let y = 0;
   let frame = 0;
 
   const update = () => {
     frame = 0;
-    if (magnet) {
-      const box = magnet.getBoundingClientRect();
-      const dx = x - (box.left + box.width / 2);
-      const dy = y - (box.top + box.height / 2);
-      const near =
-        !magnet.disabled &&
-        Math.abs(dx) < box.width / 2 + MAGNET.reach &&
-        Math.abs(dy) < box.height / 2 + MAGNET.reach;
-      const lean = (d: number) => Math.max(-MAGNET.most, Math.min(MAGNET.most, d * MAGNET.pull));
-      magnet.style.setProperty("--mx", near ? `${lean(dx).toFixed(1)}px` : "0px");
-      magnet.style.setProperty("--my", near ? `${lean(dy).toFixed(1)}px` : "0px");
-    }
-
-    // Only the section under the pointer: a few dozen specks at most.
-    const section = document.elementFromPoint(x, y)?.closest(".lhero, .lwrap, .ldark");
-    const specks = section ? [...section.querySelectorAll<HTMLElement>(".dust i")] : [];
-    const boxes = specks.map((speck) => speck.getBoundingClientRect());
-    const moves: [HTMLElement, [number, number] | null][] = [];
-    specks.forEach((speck, index) => {
-      const [ox, oy] = pushed.get(speck) ?? [0, 0];
-      const dx = boxes[index].left + boxes[index].width / 2 - ox - x;
-      const dy = boxes[index].top + boxes[index].height / 2 - oy - y;
-      const distance = Math.hypot(dx, dy);
-      if (distance < DRIFT.reach && distance > 0) {
-        const push = (1 - distance / DRIFT.reach) * DRIFT.most;
-        moves.push([speck, [(dx / distance) * push, (dy / distance) * push]]);
-      } else if (pushed.has(speck)) {
-        moves.push([speck, null]);
-      }
-    });
-    for (const speck of pushed.keys()) if (!specks.includes(speck)) moves.push([speck, null]);
-    for (const [speck, shift] of moves) {
-      if (shift) {
-        pushed.set(speck, shift);
-        speck.style.translate = `${shift[0].toFixed(1)}px ${shift[1].toFixed(1)}px`;
-      } else {
-        pushed.delete(speck);
-        speck.style.translate = "";
-      }
-    }
+    if (!magnet) return;
+    const box = magnet.getBoundingClientRect();
+    const dx = x - (box.left + box.width / 2);
+    const dy = y - (box.top + box.height / 2);
+    const near =
+      !magnet.disabled &&
+      Math.abs(dx) < box.width / 2 + MAGNET.reach &&
+      Math.abs(dy) < box.height / 2 + MAGNET.reach;
+    const lean = (d: number) => Math.max(-MAGNET.most, Math.min(MAGNET.most, d * MAGNET.pull));
+    magnet.style.setProperty("--mx", near ? `${lean(dx).toFixed(1)}px` : "0px");
+    magnet.style.setProperty("--my", near ? `${lean(dy).toFixed(1)}px` : "0px");
   };
 
   const onMove = (event: PointerEvent) => {
@@ -219,16 +188,9 @@ function followPointer(root: HTMLElement): () => void {
     y = event.clientY;
     if (!frame) frame = requestAnimationFrame(update);
   };
-  const onLeave = () => {
-    x = -1e4;
-    y = -1e4;
-    if (!frame) frame = requestAnimationFrame(update);
-  };
   addEventListener("pointermove", onMove, { passive: true });
-  document.documentElement.addEventListener("pointerleave", onLeave);
   return () => {
     removeEventListener("pointermove", onMove);
-    document.documentElement.removeEventListener("pointerleave", onLeave);
     cancelAnimationFrame(frame);
   };
 }

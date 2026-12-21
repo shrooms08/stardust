@@ -5,6 +5,8 @@ import { Dust } from "./dust";
 import { StillRoll } from "./figure";
 import { Icon, type IconName } from "./icon";
 import { CreateWalletButton, EntryButtons } from "./landing-actions";
+import { StarLayer } from "./star-layer";
+import { Story } from "./story";
 import { LandingMotion, LINES_SCRIPT } from "./landing-motion";
 import { Notice } from "./notice";
 import { PauseOffscreen } from "./pause-offscreen";
@@ -46,6 +48,7 @@ function Words({ text }: { text: string }) {
 export function Landing() {
   return (
     <>
+      <StarLayer />
       <div className="lmenu on-dark">
         <div className="menu">
           <a className="brand" href="#top">
@@ -63,7 +66,8 @@ export function Landing() {
         <LandingMotion />
         <header data-tl="exit">
           <PauseOffscreen className="lhero on-dark sl">
-            <Dust on="dark" count={34} layers={3} />
+            <Dust on="dark" count={0} />
+            <HeroArms />
             <div className="menu-space" />
             <div className="pglow lpill">
               <span className="sheen" />
@@ -83,9 +87,9 @@ export function Landing() {
         </header>
         <main>
           <PauseOffscreen className="lwrap" data-tl="">
-            <Dust on="pale" count={16} seed={11} layers={2} />
+            <Dust on="pale" count={0} />
             <section className="lsec" id="how">
-              <h2 data-rv="">
+              <h2 className="ink sl" data-rv="" data-tl="">
                 <Words text="How it works" />
               </h2>
               <div className="g3 steps" data-rv="">
@@ -95,48 +99,58 @@ export function Landing() {
                     <span className="step">
                       <Icon name={icon} size={22} />
                     </span>
-                    <h3>{title}</h3>
-                    <p>{text}</p>
+                    <h3 className="ink sl" data-tl="">
+                      {title}
+                    </h3>
+                    <p className="ink sl" data-tl="">
+                      {text}
+                    </p>
                   </div>
                 ))}
               </div>
             </section>
           </PauseOffscreen>
           <PauseOffscreen className="ldark on-dark" data-tl="">
-            <Dust on="dark" count={22} seed={23} layers={3} />
-            <h2 data-rv="">
+            <Dust on="dark" count={0} />
+            <h2 className="ink sl" data-rv="" data-tl="">
               <Words text="One day of spare change" />
             </h2>
-            <div className="rcpt" data-rv="">
-              {ONE_DAY.map((shop, index) => (
-                <div className="rrow" key={shop.id} style={{ "--i": index } as CSSProperties}>
-                  <span>
-                    {shop.name}
-                    <small>You pay {formatMoney(shop.price)}</small>
-                  </span>
-                  <span className="ptext">saved {formatMoney(roundUpOf(shop.price))}</span>
+            <Story
+              fallback={
+                <div className="rcpt" data-rv="">
+                  {ONE_DAY.map((shop, index) => (
+                    <div className="rrow" key={shop.id} style={{ "--i": index } as CSSProperties}>
+                      <span>
+                        {shop.name}
+                        <small>You pay {formatMoney(shop.price)}</small>
+                      </span>
+                      <span className="ptext">saved {formatMoney(roundUpOf(shop.price))}</span>
+                    </div>
+                  ))}
+                  <div className="rtot">
+                    <span className="lbl">Total saved</span>
+                    <span className="big pglow">
+                      <StillRoll
+                        value={ONE_DAY.reduce((sum, shop) => sum + roundUpOf(shop.price), 0n)}
+                      />
+                    </span>
+                  </div>
                 </div>
-              ))}
-              <div className="rtot">
-                <span className="lbl">Total saved</span>
-                <span className="big pglow">
-                  <StillRoll
-                    value={ONE_DAY.reduce((sum, shop) => sum + roundUpOf(shop.price), 0n)}
-                  />
-                </span>
-              </div>
-            </div>
+              }
+            />
           </PauseOffscreen>
           <PauseOffscreen className="lwrap" data-tl="">
-            <Dust on="pale" count={16} seed={41} layers={2} />
+            <Dust on="pale" count={0} />
             <section className="lsec" id="real">
-              <h2 data-rv="">
+              <h2 className="ink sl" data-rv="" data-tl="">
                 <Words text="What's real" />
               </h2>
               <div className="g3" data-rv="">
                 {REAL.map((text, index) => (
                   <div className="card" key={text} style={{ "--i": index } as CSSProperties}>
-                    <p className="big-p">{text}</p>
+                    <p className="big-p ink sl" data-tl="">
+                      {text}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -238,5 +252,29 @@ function PhonePreview() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Arms of a spiral, like the logo's, as page-sized faint lines behind the hero. */
+const ARMS = Array.from({ length: 10 }, (_, index) => {
+  const start = Math.floor(index / 2) * ((Math.PI * 2) / 5) + (index % 2) * 0.16;
+  const growth = Math.log(12) / (2.6 * Math.PI);
+  const points: string[] = [];
+  for (let turn = 0; turn <= 2.6 * Math.PI; turn += 0.08) {
+    const radius = 40 * Math.exp(growth * turn);
+    points.push(
+      `${(Math.cos(start + turn) * radius).toFixed(1)} ${(Math.sin(start + turn) * radius).toFixed(1)}`,
+    );
+  }
+  return { d: `M${points.join("L")}`, faint: index % 2 === 1 };
+});
+
+function HeroArms() {
+  return (
+    <svg className="arms" viewBox="-500 -500 1000 1000" aria-hidden="true">
+      {ARMS.map(({ d, faint }, index) => (
+        <path key={index} d={d} className={faint ? "faint" : undefined} />
+      ))}
+    </svg>
   );
 }

@@ -640,6 +640,7 @@
   display: block;
 }
 [data-wallet="known"] .opening .lmenu,
+[data-wallet="known"] .opening .starlayer,
 [data-wallet="known"] .opening .lp {
   display: none;
 }

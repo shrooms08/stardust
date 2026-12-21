@@ -18,6 +18,8 @@ v2 lending pool. See `README.md` for the product and its limits.
     touches the passkey library
   - `src/lib/server` and `src/app/api`: server only. Pays fees, sends test dollars, finds wallets
   - `scripts/headless-proof.mjs`: a payment from a smart account, without a browser
+  - `scripts/logo-dots.mjs`: samples the logo artwork into the dots of the opening sequence
+    (`src/lib/intro.ts`, which runs inline before the page loads)
 
 ## Rules
 

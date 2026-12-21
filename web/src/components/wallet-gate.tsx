@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { AccountProvider } from "@/hooks/use-account";
 import { useWallet } from "@/hooks/use-wallet";
 import { rememberSignedIn } from "@/lib/opening-hint";
@@ -23,6 +23,15 @@ export function WalletGate({ landing, children }: { landing: ReactNode; children
   useEffect(() => {
     if (session.status === "signed_in") rememberSignedIn(true);
     if (session.status === "signed_out") rememberSignedIn(false);
+  }, [session.status]);
+
+  // Signing in plays the short opening (lib/intro.ts) over the app as it appears. It never waits.
+  const before = useRef(session.status);
+  useEffect(() => {
+    if (session.status === "signed_in" && before.current === "signed_out") {
+      (window as { __stardustIntro?: (mode: "app") => void }).__stardustIntro?.("app");
+    }
+    before.current = session.status;
   }, [session.status]);
 
   if (session.status === "signed_in") {

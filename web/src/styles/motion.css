@@ -346,38 +346,39 @@ html {
     transform: translateY(calc(var(--digit) * -1em));
   }
 }
+/* Text darkens from pale to full contrast as it scrolls into reading position */
+@keyframes lm-ink {
+  0% {
+    opacity: 0.55;
+  }
+  40%,
+  100% {
+    opacity: 1;
+  }
+}
 @keyframes lm-hero {
   to {
     transform: translateY(18vh) scale(0.94);
   }
 }
-@keyframes lm-depth {
-  from {
-    transform: translateY(var(--depth));
-  }
-  to {
-    transform: translateY(calc(var(--depth) * -1));
-  }
-}
 
 @media (prefers-reduced-motion: no-preference) {
   /* 1. The opening: menu, logo, headline line by line, then the rest, about 70 ms apart */
-  .lmenu {
+  /* While the opening sequence plays (lib/intro.ts) the hero rests; it continues from the sequence */
+  html:not([data-intro="landing"]) .lmenu {
     animation: lm-drop 500ms var(--ease-out) 60ms backwards;
   }
-  .lpill {
+  html:not([data-intro="landing"]) .lpill {
     animation: lm-pill 600ms var(--ease-out) backwards;
   }
-  .lpill .sheen::before {
+  html:not([data-intro="landing"]) .lpill .sheen::before {
     animation: lm-sheen 900ms var(--ease-out) 300ms backwards;
   }
-  .tag .w > span {
+  html:not([data-intro="landing"]) .tag .w > span {
     animation: lm-mask var(--enter) var(--ease-out) calc(140ms + var(--l, 0) * var(--stagger))
       backwards;
   }
-  .lhero .sub,
-  .lhero .cta,
-  .lhero .fine {
+  html:not([data-intro="landing"]) :is(.lhero .sub, .lhero .cta, .lhero .fine) {
     animation: lm-rise var(--enter) var(--ease-out) backwards;
     --rise: 14px;
   }
@@ -391,7 +392,7 @@ html {
     animation-delay: calc(140ms + (var(--lines, 2) + 2) * var(--stagger));
   }
 
-  /* 2. Scroll-linked: the phone, the hero sinking away, and the dust at different depths */
+  /* 2. Scroll-linked: the phone and the hero sinking away. The stardust is components/star-layer.tsx. */
   .lp header,
   .lp .lwrap,
   .lp .ldark {
@@ -418,8 +419,18 @@ html {
   .lp .stage .roll .strip {
     animation-name: lm-phone-roll;
   }
-  .lp .dl {
-    animation-name: lm-depth;
+  .lp .ink.sl {
+    animation-name: lm-ink;
+  }
+  .lp .arms {
+    animation: spin 360s linear infinite;
+  }
+  .story .spay {
+    animation: lm-rise 420ms var(--ease-out) backwards;
+    --rise: 10px;
+  }
+  .story .big.pulse::after {
+    animation: glow-once 900ms var(--ease-out);
   }
   @supports (animation-timeline: view()) {
     .lp .sl,
@@ -432,9 +443,11 @@ html {
       animation-delay: 0s;
       animation-timeline: --phone;
     }
-    .lp .lhero.sl,
-    .lp .dl.sl {
+    .lp .lhero.sl {
       animation-timeline: --sec;
+    }
+    .lp .ink.sl {
+      animation-timeline: view();
     }
     .lp .lhero.sl {
       animation-range: exit 0% exit 100%;
@@ -545,8 +558,8 @@ html {
   }
 }
 
-/* With a mouse or trackpad: buttons lift and press, the main one leans toward the pointer, and dust
-   steps aside (components/landing-motion.tsx sets --mx, --my and each speck's translate). */
+/* With a mouse or trackpad: buttons lift and press, and the main one leans toward the pointer
+   (components/landing-motion.tsx sets --mx and --my). */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   :is(.lp, .lmenu) .btn {
     transition:
@@ -564,9 +577,6 @@ html {
   }
   .lp .cta .btn.w {
     translate: var(--mx, 0px) var(--my, 0px);
-  }
-  .lp .dust i {
-    transition: translate 800ms var(--spring);
   }
 }
 
@@ -592,4 +602,85 @@ html {
   .lmenu.scrolled .menu {
     transform: none;
   }
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   The opening sequence (lib/intro.ts). The script moves its parts with the Web Animations API; these
+   rules place them. The safety fade takes it away after 7 s whatever happens to the script.
+   --------------------------------------------------------------------------------------------------- */
+@keyframes intro-safety {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  animation: intro-safety 300ms 7s forwards;
+}
+.intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #070709;
+}
+.intro.open {
+  pointer-events: none;
+}
+.intro.open::before {
+  opacity: 0;
+  transition: opacity 520ms var(--ease-out);
+}
+.intro canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.intro-logo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transform-origin: 0 0;
+}
+.intro-logo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The centre star's flare: the prismatic ring, soft at the edge */
+.intro-logo i {
+  position: absolute;
+  left: 30%;
+  top: 30%;
+  width: 40%;
+  height: 40%;
+  border-radius: 50%;
+  background: var(--prism-ring);
+  mask: radial-gradient(circle, #000 15%, transparent 68%);
+  filter: blur(6px);
+  opacity: 0;
+}
+.intro-count {
+  position: absolute;
+  left: 24px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  font:
+    500 12px/1 var(--font-mono),
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.12em;
+  color: #8a8a87;
+}
+.intro.open .intro-count {
+  opacity: 0;
+  transition: opacity 200ms;
+}
+/* The pill's own logo waits under the gliding one */
+html[data-glide] .lpill .star {
+  opacity: 0;
 }
