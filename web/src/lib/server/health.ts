@@ -18,7 +18,10 @@ export type Health = {
   feeAccountsFunded: boolean | null;
   /** Rounded down to hundreds. Null when it could not be checked just now. */
   testDollarsRemaining: number | null;
-  /** Claims paid today (UTC), out of the daily cap. Null when it could not be checked just now. */
+  /**
+   * Transactions the sponsor sent today (UTC): test-dollar claims, plus any for its own upkeep. Counts
+   * against the daily cap. Null when it could not be checked just now.
+   */
   testDollarsClaimedToday: number | null;
   testDollarsDailyCap: number;
 };
