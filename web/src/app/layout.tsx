@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Stardust test page",
-  description: "Testnet proof that a passkey wallet can pay and save through Stardust.",
+  title: "Stardust",
+  description: "Pay in test dollars and save the spare change. A Stellar testnet demo.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

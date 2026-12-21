@@ -8,10 +8,13 @@ v2 lending pool. See `README.md` for the product and its limits.
 - `contracts/stardust/src/lib.rs`: the contract (`#![no_std]`)
 - `contracts/stardust/src/test.rs`: unit tests, run against the real Blend contracts
 - `Cargo.toml`: workspace root, with pinned dependency versions
-- `web`: Next.js test page for passkey wallets, built on `smart-account-kit`
-  - `src/lib/wallet.ts`: everything that touches the passkey (browser)
-  - `src/lib/sponsor.ts` and `src/app/api`: the account that pays fees (server only)
-  - `scripts/headless-proof.mjs`: the same payment from a smart account, without a browser
+- `web`: Next.js app. Pages are thin and hold no logic, so they can be restyled freely.
+  - `src/app/(app)`: the screens. `src/app/dev`: a debug page
+  - `src/hooks`: everything the screens use
+  - `src/lib`: money arithmetic, messages, and calls to the chain. `wallet.ts` is the only file that
+    touches the passkey library
+  - `src/lib/server` and `src/app/api`: server only. Pays fees, sends test dollars, finds wallets
+  - `scripts/headless-proof.mjs`: a payment from a smart account, without a browser
 
 ## Rules
 
@@ -23,9 +26,12 @@ v2 lending pool. See `README.md` for the product and its limits.
   metadata the network expects.
 - Two behaviours must hold after any change: a Blend failure never blocks a payment, and the Stardust
   contract never holds funds.
-- `SPONSOR_SECRET_KEY` belongs only in `web/.env.local`. Never import `sponsor.ts` from browser code,
-  and keep `/api/relay` limited to the calls it already allows.
-- Before committing changes in `web`, run `npm run lint` and `npm run build` there.
+- `SPONSOR_SECRET_KEY` belongs only in `web/.env.local`. Never import `src/lib/server` from browser
+  code, except types, and keep `/api/relay` limited to the calls it already allows.
+- Amounts are `bigint` base units (7 decimals) everywhere. Convert only to display them.
+- Every error a user can meet needs a plain message in `src/lib/messages.ts`.
+- Before committing changes in `web`, run `npm test`, `npm run lint` and
+  `npm run build` there.
 - Before committing contract changes, run `cargo fmt --all`, `cargo clippy --all-targets -- -D warnings` and
   `cargo test`.
 
@@ -101,12 +107,13 @@ stellar contract deploy --wasm target/wasm32v1-none/release/stardust.wasm \
   --source-account payer --network testnet -- --pool $POOL --token $USDC
 ```
 
-### Try the passkey test page
+### Run the web app
 
 ```sh
 cd web
 npm install
 echo "SPONSOR_SECRET_KEY=$(stellar keys secret payer)" > .env.local
+npm test
 npm run dev
 ```
 

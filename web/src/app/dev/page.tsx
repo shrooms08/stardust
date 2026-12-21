@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DEMO_SHOP } from "@/lib/config";
-import { createWallet, payDemoShop, readStats, restoreWallet } from "@/lib/wallet";
+import { SHOPS } from "@/lib/config";
+import { explainTestDollars } from "@/lib/messages";
+import { pay, readStats } from "@/lib/stardust";
+import { claimTestDollars } from "@/lib/test-dollars";
+import { createWallet, restoreWallet } from "@/lib/wallet";
 
-const PAYMENT = 3_4000000n;
+const SHOP = SHOPS[0];
 
 /** 6000000n becomes "0.6000000". */
 function usdc(amount: bigint): string {
@@ -74,22 +77,17 @@ export default function TestPage() {
 
   const onFund = (address: string) =>
     run("Get test dollars", async () => {
-      const response = await fetch("/api/test-dollars", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ address }),
-      });
-      const body = await response.json();
-      if (!body.success) throw new Error(`${response.status} ${body.error}`);
-      return `10 test USDC arrived at ${address}, transaction ${body.data.hash}`;
+      const refusal = await claimTestDollars(address);
+      if (refusal) throw new Error(`${refusal}: ${explainTestDollars(refusal)}`);
+      return `10 test USDC arrived at ${address}`;
     });
 
   const onPay = (address: string) =>
     run("Pay 3.40 to demo shop", async () => {
-      const { hash, receipt } = await payDemoShop(address, PAYMENT);
+      const receipt = await pay(address, SHOP.address, SHOP.price);
       return (
-        `Paid ${usdc(receipt.paid)} USDC from ${address} to ${DEMO_SHOP}, ` +
-        `saved ${usdc(receipt.saved)} USDC (${receipt.status[0]}), transaction ${hash}`
+        `Paid ${usdc(receipt.paid)} USDC from ${address} to ${SHOP.address}, ` +
+        `saved ${usdc(receipt.saved)} USDC (${receipt.status}), transaction ${receipt.hash}`
       );
     });
 
@@ -97,16 +95,16 @@ export default function TestPage() {
     run("Show savings", async () => {
       const stats = await readStats(address);
       return (
-        `Wallet ${address}: total saved ${usdc(stats.total_saved)}, ` +
-        `total withdrawn ${usdc(stats.total_withdrawn)}, round-ups ${stats.round_ups}, ` +
-        `worth now ${usdc(stats.current_value)}, whole Blend balance ${usdc(stats.pool_position)} (USDC)`
+        `Wallet ${address}: total saved ${usdc(stats.totalSaved)}, ` +
+        `total withdrawn ${usdc(stats.totalWithdrawn)}, round-ups ${stats.roundUps}, ` +
+        `worth now ${usdc(stats.currentValue)} (USDC)`
       );
     });
 
   return (
     <main>
-      <h1>Stardust test page</h1>
-      <p>Testnet only. Test dollars have no value.</p>
+      <h1>Stardust debug page</h1>
+      <p>Runs each step directly and shows full technical details. Testnet only.</p>
       <p>Wallet: {wallet ?? "none"}</p>
       <p>
         <button disabled={busy || wallet !== null} onClick={onCreate}>

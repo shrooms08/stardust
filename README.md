@@ -30,13 +30,13 @@ change stays in your wallet.
 **Built:** the contract, live on Stellar testnet and saving into Blend's own testnet pool, with 34
 unit tests that run against Blend's compiled contracts.
 
-It also works with passkey wallets: a smart wallet unlocked with a fingerprint can pay through
-Stardust and own its savings in Blend, without holding XLM for fees. A plain test page in `web`
-proves this
-([example payment](https://stellar.expert/explorer/testnet/tx/17b4e2abc00da3af918d8829963ceeea4196ed61fbe582799f1ae006a20e76d3)).
+**Also built:** a web app in `web` with the complete flow. You create a wallet with your fingerprint,
+get test dollars, pay, watch your savings and history, withdraw, and sign back in with your passkey.
+Your wallet needs no XLM, because the app's server pays the network fees
+([example payment](https://stellar.expert/explorer/testnet/tx/40f4745c8353edb5b3dc270b726662dd8f7532807a4069050f5f93f89ed7dd13)).
 
-**Not built yet:** the real app. The test page is unstyled, runs only on your own computer, and
-cannot withdraw savings yet. Stardust is not on mainnet, and it supports one token, USDC.
+**Not built yet:** the visual design, and a public website. The app looks plain and runs on your own
+computer. Stardust is not on mainnet, and it supports one token, USDC.
 
 ## Live on testnet
 
@@ -126,20 +126,27 @@ stellar contract deploy --wasm target/wasm32v1-none/release/stardust.wasm \
   --source-account payer --network testnet -- --pool $POOL --token $USDC
 ```
 
-### Try the passkey test page
+### Run the web app
 
-You need Node.js 22.12 or newer, a browser with passkey support, and a funded testnet account to pay
-the network fees and give out test dollars. The `payer` account from above works while it still holds
-test USDC. This puts its secret key in `web/.env.local`, which git ignores:
+You need Node.js 22.12 or newer, a browser with passkey support, and a funded testnet account that
+holds test USDC. The `payer` account from above works. This puts its secret key in `web/.env.local`,
+which git ignores:
 
 ```sh
 cd web
 npm install
 echo "SPONSOR_SECRET_KEY=$(stellar keys secret payer)" > .env.local
+npm test
 npm run dev
 ```
 
-Then open http://localhost:3100 and use the buttons from left to right.
+Then open http://localhost:3100. There is a debug page with technical details at `/dev`.
+
+| Environment variable | What it is |
+| --- | --- |
+| `SPONSOR_SECRET_KEY` | Secret key of the testnet account that gives out test dollars. The five accounts that pay network fees are derived from it and get their XLM from friendbot. |
+
+Each wallet can get 10 test dollars once, and the app gives them out at most 50 times a day.
 
 ## Risks
 
@@ -154,6 +161,8 @@ Then open http://localhost:3100 and use the buttons from left to right.
 - **Saving can be skipped.** If the pool refuses a deposit, the payment completes and nothing is
   saved. The network does not let a contract catch every kind of failure: if a transaction runs out
   of its resource limits, the whole transaction fails, including the payment, and no money moves.
+- **The history list covers 7 days.** The network does not keep events for longer. The totals always
+  include everything.
 - **Withdrawals depend on the pool.** If too much of it is lent out, you may have to wait.
 - **Moving savings through Blend directly can blur the numbers.** If you withdraw your savings in
   Blend and then supply your own money before using Stardust again, Stardust may count some of that

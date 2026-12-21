@@ -1,29 +1,31 @@
-import { Address, Contract, StrKey, nativeToScVal } from "@stellar/stellar-sdk";
-import { USDC, USDC_UNIT } from "@/lib/config";
-import { errorResponse, isSameOrigin, sponsorKeypair, submitSponsored } from "@/lib/sponsor";
+import { StrKey } from "@stellar/stellar-sdk";
+import type { TestDollarsRefusal } from "@/lib/messages";
+import { isSameOrigin, visitorOf } from "@/lib/server/http";
+import { RateLimiter } from "@/lib/server/rate-limit";
+import { type TestDollarsResult, sendTestDollars } from "@/lib/server/test-dollars";
 
-/** Sends 10 test USDC from the sponsor account to a wallet. */
+const limiter = new RateLimiter(10, 60 * 60 * 1000);
+
+/** Sends 10 test USDC to a wallet, once. Body: `{ address }`. Answers with a TestDollarsResult. */
 export async function POST(request: Request): Promise<Response> {
-  if (!isSameOrigin(request)) return errorResponse("Requests must come from this site", 403);
+  if (!isSameOrigin(request)) return new Response("Requests must come from this site", { status: 403 });
+  if (!limiter.allow(visitorOf(request))) return refuse("rate_limited", 429);
 
   const body = (await request.json().catch(() => null)) as { address?: unknown } | null;
   const address = body?.address;
   if (typeof address !== "string" || !StrKey.isValidContract(address)) {
-    return errorResponse("Expected a wallet address starting with C", 400);
+    return new Response("Expected a wallet address starting with C", { status: 400 });
   }
 
   try {
-    const hash = await submitSponsored(
-      new Contract(USDC).call(
-        "transfer",
-        new Address(sponsorKeypair().publicKey()).toScVal(),
-        new Address(address).toScVal(),
-        nativeToScVal(10n * USDC_UNIT, { type: "i128" }),
-      ),
-    );
-    return Response.json({ success: true, data: { hash } });
+    const result = await sendTestDollars(address);
+    return Response.json(result, { status: result.sent ? 200 : 409 });
   } catch (error) {
     console.error("[test-dollars]", error);
-    return errorResponse(error, 502);
+    return refuse("unavailable", 502);
   }
+}
+
+function refuse(refusal: TestDollarsRefusal, status: number): Response {
+  return Response.json({ sent: false, refusal } satisfies TestDollarsResult, { status });
 }

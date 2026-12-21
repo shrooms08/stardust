@@ -1,9 +1,6 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
-};
+// Cache Components stay off: every screen loads its data in the browser, behind the sign-in gate.
+const nextConfig: NextConfig = {};
 
 export default nextConfig;
