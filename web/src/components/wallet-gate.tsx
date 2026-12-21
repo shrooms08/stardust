@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
 import { AccountProvider } from "@/hooks/use-account";
 import { useWallet } from "@/hooks/use-wallet";
@@ -7,7 +8,7 @@ import { rememberSignedIn } from "@/lib/opening-hint";
 import { Dust } from "./dust";
 import { MotionRoot } from "./motion-root";
 import { Nav } from "./nav";
-import { HomeSkeleton } from "./skeletons";
+import { HomeSkeleton, SavingsSkeleton } from "./skeletons";
 import { Toaster } from "./toaster";
 
 /**
@@ -17,6 +18,7 @@ import { Toaster } from "./toaster";
  */
 export function WalletGate({ landing, children }: { landing: ReactNode; children: ReactNode }) {
   const { session, retry } = useWallet();
+  const path = usePathname();
 
   useEffect(() => {
     if (session.status === "signed_in") rememberSignedIn(true);
@@ -58,8 +60,9 @@ export function WalletGate({ landing, children }: { landing: ReactNode; children
         <div className="app">
           <div className="col">
             <div className="hero-gap" />
-            <HomeSkeleton />
+            {path === "/savings" ? <SavingsSkeleton /> : <HomeSkeleton />}
           </div>
+          <Nav />
         </div>
       )}
     </div>

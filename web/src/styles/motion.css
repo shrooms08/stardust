@@ -142,9 +142,9 @@
 .burst i::before {
   content: "";
   position: absolute;
-  width: 4px;
-  height: 4px;
-  margin: -2px;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
   border-radius: 50%;
   background: var(--tint, #fff);
   animation: fall-in 800ms var(--wait) cubic-bezier(0.4, 0, 0.7, 1) both;

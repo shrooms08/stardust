@@ -26,7 +26,7 @@ export function PaySheet({ payment, chosen }: { payment: Payment; chosen: string
       label={current.step === "choose" ? "Payment" : `Pay ${current.payee.name}`}
       onClose={paying ? null : payment.startOver}
       layoutId={`card-${chosen}`}
-      waitingForPasskey={paying && !current.approved && !finishing}
+      passkey={paying && !current.approved && !finishing ? "on-top" : null}
     >
       {(current.step === "confirm" || paying) && (
         <SheetStep name="confirm">

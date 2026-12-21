@@ -61,6 +61,10 @@ describe("explainError", () => {
     ).toMatch(/minute/);
   });
 
+  it("says when the test network is busy", () => {
+    expect(explainError(new Error("NETWORK_BUSY: preflight queue full"))).toMatch(/busy.*Nothing was sent/);
+  });
+
   it("falls back to a message without technical text", () => {
     expect(explainError(new TypeError("undefined is not a function"))).not.toMatch(/undefined/);
   });

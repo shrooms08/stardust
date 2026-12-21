@@ -44,6 +44,9 @@
 .hero-gap {
   height: 8px;
 }
+.hero .dust {
+  --reach: 14px;
+}
 .hero > :not(.dust) {
   position: relative;
 }
@@ -391,6 +394,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   background: #fff;
+  color: var(--ink);
   box-shadow: 0 12px 40px rgba(21, 21, 23, 0.18);
 }
 @media (min-width: 720px) {
@@ -398,6 +402,9 @@
     max-width: 374px;
     bottom: 20px;
   }
+}
+.sheet:focus {
+  outline: none;
 }
 .sheet-body {
   display: flex;

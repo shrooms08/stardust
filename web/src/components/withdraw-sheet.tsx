@@ -33,7 +33,8 @@ export function WithdrawSheet({ open, onClose }: { open: boolean; onClose: () =>
       open={open}
       label="Withdraw"
       onClose={working ? null : close}
-      waitingForPasskey={working && !withdrawal.approved && !finishing}
+      // The button that was held down says what to do next, so it has to stay readable.
+      passkey={working && !withdrawal.approved && !finishing ? (everything ? "behind" : "on-top") : null}
     >
       {(state.status === "idle" || working) && (
         <SheetStep name="form">
@@ -140,6 +141,7 @@ export function WithdrawSheet({ open, onClose }: { open: boolean; onClose: () =>
           <p className="note lg">
             {state.message}
             {!withdrawal.outcomeUnknown &&
+              !/Nothing was sent|savings are safe/.test(state.message) &&
               " Nothing has changed. Your savings are where they were."}
           </p>
           <button className="btn block" onClick={withdrawal.retry ?? withdrawal.reset}>

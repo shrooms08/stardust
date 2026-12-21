@@ -56,6 +56,7 @@ function SomeoneElse({ payment, onChosen }: { payment: Payment; onChosen: () => 
   const [open, setOpen] = useState(false);
   const [address, setAddress] = useState("");
   const [amount, setAmount] = useState("");
+  const [edited, setEdited] = useState(false); // since the last "Continue"
 
   if (!open) {
     return (
@@ -76,6 +77,7 @@ function SomeoneElse({ payment, onChosen }: { payment: Payment; onChosen: () => 
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
+        setEdited(false);
         onChosen();
         payment.chooseOther(address, amount);
       }}
@@ -96,7 +98,10 @@ function SomeoneElse({ payment, onChosen }: { payment: Payment; onChosen: () => 
           spellCheck={false}
           autoFocus
           value={address}
-          onChange={(event) => setAddress(event.target.value)}
+          onChange={(event) => {
+            setAddress(event.target.value);
+            setEdited(true);
+          }}
         />
       </label>
       <label className="field">
@@ -107,10 +112,13 @@ function SomeoneElse({ payment, onChosen }: { payment: Payment; onChosen: () => 
           autoComplete="off"
           placeholder="0.00"
           value={amount}
-          onChange={(event) => setAmount(event.target.value)}
+          onChange={(event) => {
+            setAmount(event.target.value);
+            setEdited(true);
+          }}
         />
       </label>
-      {payment.formError && (
+      {payment.formError && !edited && (
         <p className="problem" role="alert">
           {payment.formError}
         </p>

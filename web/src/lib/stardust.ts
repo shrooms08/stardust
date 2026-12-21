@@ -2,7 +2,7 @@
 import { Address, Contract, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { NETWORK_PASSPHRASE, RPC_URL, STARDUST, TEST_DOLLARS_SENDER, USDC } from "./config";
 import { type HistoryItem, isHistoryComplete, sortNewestFirst } from "./history";
-import type { SaveStatus } from "./messages";
+import { NETWORK_BUSY, type SaveStatus } from "./messages";
 import { signAndSend } from "./wallet";
 
 export type Stats = {
@@ -151,8 +151,24 @@ function toHistoryItem(event: rpc.Api.EventResponse): HistoryItem {
   return { ...entry, kind: "round_up", recipient, paid, saved };
 }
 
+/** The error code of a Stellar RPC server whose queue is full, for a moment. */
+const QUEUE_FULL = -32004;
+
 /** Builds a call and runs it without sending it. Throws if the contract would refuse it. */
 async function simulate(contractId: string, method: string, args: xdr.ScVal[]) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await simulateOnce(contractId, method, args);
+    } catch (error) {
+      const { code, message } = error as { code?: unknown; message?: string };
+      if (code !== QUEUE_FULL) throw error;
+      if (attempt === 3) throw new Error(`${NETWORK_BUSY}: ${message}`);
+      await new Promise((resolve) => setTimeout(resolve, attempt * 400));
+    }
+  }
+}
+
+async function simulateOnce(contractId: string, method: string, args: xdr.ScVal[]) {
   const transaction = await contract.AssembledTransaction.buildWithOp<xdr.ScVal>(
     new Contract(contractId).call(method, ...args),
     {

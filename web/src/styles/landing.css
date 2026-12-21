@@ -139,6 +139,7 @@
   overflow: hidden;
 }
 .lsec {
+  scroll-margin-top: var(--bar);
   max-width: 1120px;
   margin: 0 auto;
   padding: 96px 24px;

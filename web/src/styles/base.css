@@ -6,7 +6,6 @@
 html {
   background: var(--page);
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--bar) + 8px);
 }
 body {
   margin: 0;
@@ -42,6 +41,9 @@ button:disabled {
 }
 .on-dark :focus-visible {
   outline-color: #fff;
+}
+.on-dark .sheet :focus-visible {
+  outline-color: var(--ink);
 }
 .sr-only {
   position: absolute;
@@ -339,7 +341,7 @@ button:disabled {
   height: 1em;
   vertical-align: top;
   /* clips above and below only, so tightly set digits keep their edges */
-  clip-path: inset(0 -0.2em);
+  clip-path: inset(0 -0.4em);
 }
 .roll .width {
   visibility: hidden;

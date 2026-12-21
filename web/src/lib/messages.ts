@@ -12,6 +12,9 @@ export type TestDollarsRefusal = "already_claimed" | "daily_cap" | "rate_limited
 /** Sent by the server when one visitor makes too many requests. */
 export const RATE_LIMITED = "RATE_LIMITED";
 
+/** Marks errors from a Stellar server that has too much to do. Nothing was signed or sent. */
+export const NETWORK_BUSY = "NETWORK_BUSY";
+
 /** The Stardust contract's error codes, from contracts/stardust/src/lib.rs. */
 const CONTRACT_ERRORS: Record<number, string> = {
   1: "Stardust only works with test USDC, so this payment was not sent.",
@@ -58,6 +61,7 @@ const KNOWN_FAILURES: [pattern: RegExp, message: string][] = [
     /WebAuthn is not supported|WebAuthnNotSupported/,
     "This browser does not support passkeys. Try a current version of Safari, Chrome, Edge or Brave.",
   ],
+  [/NETWORK_BUSY/, "Stellar's test network is busy right now. Nothing was sent. Try again in a moment."],
   [/RATE_LIMITED/, "Too many requests in a short time. Wait a few minutes and try again."],
   [
     OUTCOME_UNKNOWN,
