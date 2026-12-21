@@ -52,6 +52,37 @@ export function RollingFigure({ id, value, from }: { id: string; value: bigint; 
   );
 }
 
+/**
+ * An amount drawn as odometer columns that rest on its digits. The landing page's styles roll them
+ * (styles/motion.css), so it needs no script and reads correctly if none runs. `--k` counts digits
+ * from the left, so they can roll one after another.
+ */
+export function StillRoll({ value }: { value: bigint }) {
+  const text = formatMoney(value);
+  const point = text.indexOf(".");
+  let k = 0;
+  return (
+    <>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {[...text].map((character, index) => {
+          const place = text.length - 1 - index;
+          const dim = index >= point ? "d" : undefined;
+          return /\d/.test(character) ? (
+            <span key={place} className={dim} style={{ "--k": k++ } as React.CSSProperties}>
+              <Digit digit={Number(character)} place={place} />
+            </span>
+          ) : (
+            <span key={place} className={dim}>
+              {character}
+            </span>
+          );
+        })}
+      </span>
+    </>
+  );
+}
+
 function Digit({ digit, place }: { digit: number; place: number }) {
   return (
     <span className="roll">

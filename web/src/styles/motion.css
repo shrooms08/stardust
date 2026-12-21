@@ -100,8 +100,8 @@
 .dust i {
   animation: twinkle var(--t) ease-in-out var(--delay) infinite;
 }
-.paused,
-.paused * {
+.paused:not(.sl),
+.paused :not(.sl, .stage .swirl, .stage .strip) {
   animation-play-state: paused !important;
 }
 .sk,
@@ -226,5 +226,370 @@ html {
   .press:active {
     transform: none;
     opacity: 0.7;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   The landing page. Nothing here reaches the signed-in app: every rule is under .lp or .lmenu.
+   Entrances ease out with --ease-out and last 250 to 700 ms; pops and the magnetic button use --spring.
+   1. The opening plays once from the first paint, with no script, and never blocks a click.
+   2. Scroll effects follow the page's own scrolling, which nothing here slows or smooths. Browsers
+      with scroll-driven animations run them by themselves; elsewhere components/landing-motion.tsx
+      tells the same animations how far the page has scrolled (`--p`).
+   3. Entrances play once as a section comes into view. Until the script has run (`.lm`) nothing is
+      hidden, so a page without scripts is complete and still.
+   With reduced motion there is no scaling, depth or masking: things only fade in.
+   --------------------------------------------------------------------------------------------------- */
+@keyframes lm-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 20px));
+  }
+}
+@keyframes lm-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+@keyframes lm-pill {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes lm-sheen {
+  0% {
+    opacity: 0;
+    transform: translateX(-110%);
+  }
+  30%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(160%);
+  }
+}
+@keyframes lm-mask {
+  from {
+    transform: translateY(120%);
+  }
+}
+@keyframes lm-pop {
+  from {
+    transform: scale(0.6);
+  }
+}
+@keyframes lm-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes lm-roll {
+  from {
+    transform: translateY(0);
+  }
+}
+/* Scroll-linked. Offsets are shares of the time an element takes to cross the screen. */
+@keyframes lm-phone {
+  0% {
+    opacity: 0.4;
+    transform: perspective(1400px) translateY(72px) rotateX(10deg) scale(0.82);
+  }
+  42%,
+  58% {
+    opacity: 1;
+    transform: perspective(1400px) translateY(0) rotateX(0deg) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) translateY(0) rotateX(0deg) scale(0.94);
+  }
+}
+@keyframes lm-phone-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  42%,
+  58% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.5;
+    transform: scale(0.9);
+  }
+}
+@keyframes lm-phone-swirl {
+  from {
+    transform: rotate(-80deg);
+  }
+  to {
+    transform: rotate(140deg);
+  }
+}
+@keyframes lm-phone-roll {
+  0%,
+  10% {
+    transform: translateY(0);
+  }
+  36%,
+  100% {
+    transform: translateY(calc(var(--digit) * -1em));
+  }
+}
+@keyframes lm-hero {
+  to {
+    transform: translateY(18vh) scale(0.94);
+  }
+}
+@keyframes lm-depth {
+  from {
+    transform: translateY(var(--depth));
+  }
+  to {
+    transform: translateY(calc(var(--depth) * -1));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 1. The opening: menu, logo, headline line by line, then the rest, about 70 ms apart */
+  .lmenu {
+    animation: lm-drop 500ms var(--ease-out) 60ms backwards;
+  }
+  .lpill {
+    animation: lm-pill 600ms var(--ease-out) backwards;
+  }
+  .lpill .sheen::before {
+    animation: lm-sheen 900ms var(--ease-out) 300ms backwards;
+  }
+  .tag .w > span {
+    animation: lm-mask var(--enter) var(--ease-out) calc(140ms + var(--l, 0) * var(--stagger))
+      backwards;
+  }
+  .lhero .sub,
+  .lhero .cta,
+  .lhero .fine {
+    animation: lm-rise var(--enter) var(--ease-out) backwards;
+    --rise: 14px;
+  }
+  .lhero .sub {
+    animation-delay: calc(140ms + var(--lines, 2) * var(--stagger));
+  }
+  .lhero .cta {
+    animation-delay: calc(140ms + (var(--lines, 2) + 1) * var(--stagger));
+  }
+  .lhero .fine {
+    animation-delay: calc(140ms + (var(--lines, 2) + 2) * var(--stagger));
+  }
+
+  /* 2. Scroll-linked: the phone, the hero sinking away, and the dust at different depths */
+  .lp header,
+  .lp .lwrap,
+  .lp .ldark {
+    view-timeline: --sec block;
+  }
+  .lp .stage {
+    view-timeline: --phone block;
+  }
+  .lp .lhero.sl {
+    animation-name: lm-hero;
+    transform-origin: 50% 100%;
+  }
+  .lp .stage .device {
+    animation-name: lm-phone;
+    transform-origin: 50% 70%;
+  }
+  .lp .stage .dglow {
+    animation-name: lm-phone-glow;
+  }
+  .lp .stage .swirl {
+    animation-name: lm-phone-swirl;
+    animation-duration: 0s; /* still, until the page's scrolling drives it */
+  }
+  .lp .stage .roll .strip {
+    animation-name: lm-phone-roll;
+  }
+  .lp .dl {
+    animation-name: lm-depth;
+  }
+  @supports (animation-timeline: view()) {
+    .lp .sl,
+    .lp .stage .swirl,
+    .lp .stage .roll .strip {
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-iteration-count: 1;
+      animation-delay: 0s;
+      animation-timeline: --phone;
+    }
+    .lp .lhero.sl,
+    .lp .dl.sl {
+      animation-timeline: --sec;
+    }
+    .lp .lhero.sl {
+      animation-range: exit 0% exit 100%;
+    }
+  }
+  .lp.lm-sl .sl,
+  .lp.lm-sl .stage .swirl,
+  .lp.lm-sl .stage .roll .strip {
+    animation-duration: 1s;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-iteration-count: 1;
+    animation-play-state: paused;
+    animation-delay: calc(var(--p, 0) * -1s);
+  }
+  .lp.lm-sl .lhero.sl {
+    animation-delay: calc(var(--px, 0) * -1s);
+  }
+  /* The phone's total ticks from digit to digit, so a page stopped mid-scroll shows whole digits */
+  .lp .stage .roll .strip.strip {
+    animation-timing-function: steps(var(--digit), jump-end);
+  }
+
+  /* 3. Entrances. `.seen` marks what was already on screen when the script ran. */
+  .lp.lm [data-rv]:not(.in, .seen) .w > span {
+    transform: translateY(120%);
+  }
+  .lp.lm h2.in .w > span {
+    animation: lm-mask var(--enter) var(--ease-out) calc(var(--l, 0) * var(--stagger)) backwards;
+  }
+  .lp.lm :is(.g3, .links):not(.in, .seen) > :not(.thread),
+  .lp.lm .rcpt:not(.in, .seen) :is(.rrow, .rtot),
+  .lp.lm .foot:not(.in, .seen) {
+    opacity: 0;
+  }
+  .lp.lm .g3.in > .card {
+    animation: lm-rise var(--enter) var(--ease-out) calc(var(--i) * 110ms) backwards;
+    --rise: 28px;
+  }
+  .lp.lm .steps:not(.in, .seen) .thread {
+    transform: scaleX(0);
+  }
+  .lp.lm .steps.in .thread {
+    animation: lm-draw var(--enter) var(--ease-out) 700ms backwards;
+  }
+  .lp.lm .steps.in .step {
+    animation: lm-pop 520ms var(--spring) calc(var(--i) * 110ms + 420ms) backwards;
+  }
+  .lp.lm .rcpt.in .rrow {
+    animation: lm-rise 500ms var(--ease-out) calc(var(--i) * 160ms) backwards;
+    --rise: 12px;
+  }
+  .lp.lm .rcpt.in .ptext {
+    animation: lm-fade 500ms var(--ease-out) calc(var(--i) * 160ms + 260ms) backwards;
+  }
+  .lp.lm .rcpt.in .rtot {
+    animation: lm-fade 400ms var(--ease-out) 480ms backwards;
+  }
+  .lp.lm .rcpt.in .rtot .strip {
+    animation: lm-roll 700ms var(--ease-out) calc(560ms + var(--k, 0) * 90ms) backwards;
+  }
+  .lp.lm .rcpt.in .rtot .pglow::after {
+    animation: glow-once 900ms var(--ease-out) 1250ms backwards;
+  }
+  .lp.lm .links.in > .btn {
+    animation: lm-rise 500ms var(--ease-out) calc(var(--i, 0) * var(--stagger)) backwards;
+    --rise: 12px;
+  }
+  .lp.lm .links.in > .btn + .btn {
+    --i: 1;
+  }
+  .lp.lm .foot.in {
+    animation: lm-fade 700ms var(--ease-out) backwards;
+  }
+
+  /* The menu tightens into dark glass once the page has scrolled, and loosens again at the top */
+  .lmenu .menu {
+    transition: transform 450ms var(--ease-out);
+  }
+  .menu::before,
+  .menu::after {
+    transition: opacity 450ms var(--ease-out);
+  }
+  .menu nav a::after,
+  .foot nav a::after {
+    transition: transform 300ms var(--ease-out);
+  }
+}
+
+.lmenu.scrolled .menu {
+  transform: translateY(-16px) scale(0.96);
+}
+.lmenu.scrolled .menu::before {
+  opacity: 0;
+}
+.lmenu.scrolled .menu::after {
+  opacity: 1;
+}
+@media (max-width: 720px) {
+  .lmenu.scrolled .menu {
+    transform: translateY(-12px) scale(0.97);
+  }
+}
+@media (hover: hover) {
+  .menu nav a:hover::after,
+  .foot nav a:hover::after {
+    transform: none;
+  }
+}
+
+/* With a mouse or trackpad: buttons lift and press, the main one leans toward the pointer, and dust
+   steps aside (components/landing-motion.tsx sets --mx, --my and each speck's translate). */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(.lp, .lmenu) .btn {
+    transition:
+      transform 220ms var(--ease-out),
+      translate 600ms var(--spring),
+      opacity var(--fast),
+      background-color var(--fast);
+  }
+  :is(.lp, .lmenu) .btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+  :is(.lp, .lmenu) .btn:active:not(:disabled) {
+    transform: scale(0.97);
+    transition-duration: 80ms, 600ms, var(--fast), var(--fast);
+  }
+  .lp .cta .btn.w {
+    translate: var(--mx, 0px) var(--my, 0px);
+  }
+  .lp .dust i {
+    transition: translate 800ms var(--spring);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lmenu,
+  .lpill,
+  .tag,
+  .lhero .sub,
+  .lhero .cta,
+  .lhero .fine {
+    animation: lm-fade 400ms ease-out backwards;
+  }
+  .lp.lm [data-rv]:not(.in, .seen) {
+    opacity: 0;
+  }
+  .lp.lm [data-rv].in {
+    animation: lm-fade 500ms ease-out backwards;
+  }
+  .menu::before,
+  .menu::after {
+    transition: opacity var(--base);
+  }
+  .lmenu.scrolled .menu {
+    transform: none;
   }
 }

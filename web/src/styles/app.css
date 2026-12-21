@@ -639,6 +639,7 @@
 [data-wallet="known"] .opening .app {
   display: block;
 }
+[data-wallet="known"] .opening .lmenu,
 [data-wallet="known"] .opening .lp {
   display: none;
 }
