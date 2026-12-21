@@ -1,4 +1,5 @@
 /** Turns every error, status and refusal into plain words. Technical details belong in the console. */
+import { TEST_DOLLARS, USDC_UNIT } from "./config";
 import type { AmountProblem } from "./money";
 import type { RecipientProblem } from "./recipient";
 
@@ -88,6 +89,16 @@ export function explainError(error: unknown): string {
   return known?.[1] ?? "Something went wrong and this was not completed. Please try again.";
 }
 
+/** Like `explainError`, for signing in. A browser gives the same answer for "cancelled" and "none". */
+export function explainSignInError(error: unknown): string {
+  const nothingChosen = chain(error).some((e) => e.name === "NotAllowedError");
+  if (!nothingChosen) return explainError(error);
+  return (
+    "No passkey was chosen. If you do not have a wallet on this site yet, choose Create wallet. " +
+    "Passkeys made on another address do not work here."
+  );
+}
+
 /** Why nothing was saved, or null if the round-up was saved. */
 export function explainSaveStatus(status: SaveStatus): string | null {
   switch (status) {
@@ -128,6 +139,10 @@ export function explainRecipientProblem(problem: RecipientProblem): string {
     case "own_wallet":
       return "That is your own wallet. Enter someone else's address.";
   }
+}
+
+export function testDollarsArrived(): string {
+  return `${TEST_DOLLARS / USDC_UNIT} test dollars have arrived.`;
 }
 
 export function explainTestDollars(refusal: TestDollarsRefusal): string {

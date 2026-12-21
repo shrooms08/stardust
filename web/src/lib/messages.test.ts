@@ -4,8 +4,10 @@ import {
   explainAmountProblem,
   explainError,
   explainSaveStatus,
+  explainSignInError,
   explainTestDollars,
   isWithdrawRefused,
+  testDollarsArrived,
 } from "./messages";
 
 const simulationError = (code: number) =>
@@ -81,4 +83,22 @@ it("explains amount problems and test dollar refusals", () => {
   expect(explainAmountProblem("too_many_decimals")).toMatch(/2 decimal/);
   expect(explainTestDollars("already_claimed")).toMatch(/already/);
   expect(explainTestDollars("daily_cap")).toMatch(/tomorrow/);
+});
+
+it("names the amount that is really sent", () => {
+  expect(testDollarsArrived()).toBe("50 test dollars have arrived.");
+});
+
+describe("explainSignInError", () => {
+  it("points people without a passkey for this address to creating a wallet", () => {
+    // Browsers do not say whether the prompt was cancelled or there was no passkey to choose.
+    const nothingChosen = Object.assign(new Error("not allowed"), { name: "NotAllowedError" });
+    expect(explainSignInError(nothingChosen)).toMatch(/Create wallet/);
+    expect(explainSignInError(nothingChosen)).toMatch(/another address/);
+  });
+
+  it("explains everything else as usual", () => {
+    const unknown = new Error("Smart account contract not found on-chain for credential x");
+    expect(explainSignInError(unknown)).toBe(explainError(unknown));
+  });
 });

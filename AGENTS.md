@@ -26,7 +26,9 @@ v2 lending pool. See `README.md` for the product and its limits.
   metadata the network expects.
 - Two behaviours must hold after any change: a Blend failure never blocks a payment, and the Stardust
   contract never holds funds.
-- `SPONSOR_SECRET_KEY` belongs only in `web/.env.local`. Never import `src/lib/server` from browser
+- Never hard-code the site's address. Passkey settings and origin checks must follow the address the
+  site is served on.
+- `SPONSOR_SECRET_KEY` belongs only in `web/.env.local` and the host's variables. Never import `src/lib/server` from browser
   code, except types, and keep `/api/relay` limited to the calls it already allows.
 - Amounts are `bigint` base units (7 decimals) everywhere. Convert only to display them.
 - Every error a user can meet needs a plain message in `src/lib/messages.ts`.
@@ -72,13 +74,13 @@ stellar tx new change-trust --source-account payer --network testnet --line $USD
 stellar tx new change-trust --source-account friend --network testnet --line $USDC_ASSET
 ```
 
-Next, get test USDC. This puts up 5,000 free test XLM in the Blend pool and borrows 20 USDC against
+Next, get test USDC. This puts up 5,000 free test XLM in the Blend pool and borrows 200 USDC against
 it (`2` means supply collateral, `4` means borrow):
 
 ```sh
 stellar contract invoke --id $POOL --network testnet --source-account payer -- submit \
   --from $PAYER --spender $PAYER --to $PAYER \
-  --requests "[{\"request_type\":2,\"address\":\"$XLM\",\"amount\":\"50000000000\"},{\"request_type\":4,\"address\":\"$USDC\",\"amount\":\"200000000\"}]"
+  --requests "[{\"request_type\":2,\"address\":\"$XLM\",\"amount\":\"50000000000\"},{\"request_type\":4,\"address\":\"$USDC\",\"amount\":\"2000000000\"}]"
 ```
 
 Now pay 3.40 USDC, look at the savings and withdraw them. USDC has 7 decimals, so 3.40 is

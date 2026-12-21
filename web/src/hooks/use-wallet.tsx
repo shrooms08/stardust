@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, createContext, useContext, useEffect, useState } from "react";
+import { explainSignInError } from "@/lib/messages";
 import * as wallet from "@/lib/wallet";
 import { type Action, useAction } from "./use-action";
 
@@ -47,7 +48,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   });
   const signIn = useAction(async () => {
     setSession({ status: "signed_in", address: await wallet.signIn() });
-  });
+  }, explainSignInError);
   const signOut = useAction(async () => {
     await wallet.signOut();
     setSession({ status: "signed_out" });

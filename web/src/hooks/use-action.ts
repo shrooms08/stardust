@@ -20,6 +20,7 @@ export type Action<Args extends unknown[], T> = {
  */
 export function useAction<Args extends unknown[], T>(
   action: (...args: Args) => Promise<T>,
+  explain: (error: unknown) => string = explainError,
 ): Action<Args, T> {
   const [state, setState] = useState<ActionState<T>>({ status: "idle" });
   const working = useRef(false);
@@ -32,7 +33,7 @@ export function useAction<Args extends unknown[], T>(
       setState({ status: "done", result: await action(...args) });
     } catch (error) {
       console.error(error);
-      setState({ status: "failed", message: explainError(error), error });
+      setState({ status: "failed", message: explain(error), error });
     } finally {
       working.current = false;
     }

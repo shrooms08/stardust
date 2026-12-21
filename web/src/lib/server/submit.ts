@@ -34,21 +34,20 @@ export function sponsorKeypair(): Keypair {
  * one account can only send one at a time. Five accounts let five people act at the same moment,
  * and others wait in line. Their keys are derived from the sponsor's, so there is one secret.
  */
-let channels: ChannelPool<Keypair> | undefined;
-function channelPool(): ChannelPool<Keypair> {
-  channels ??= new ChannelPool(
-    Array.from({ length: CHANNEL_COUNT }, (_, index) =>
-      Keypair.fromRawEd25519Seed(
-        createHmac("sha256", sponsorSecret()).update(`stardust-channel-${index}`).digest(),
-      ),
+export function channelKeypairs(): Keypair[] {
+  return Array.from({ length: CHANNEL_COUNT }, (_, index) =>
+    Keypair.fromRawEd25519Seed(
+      createHmac("sha256", sponsorSecret()).update(`stardust-channel-${index}`).digest(),
     ),
   );
-  return channels;
 }
+
+let channels: ChannelPool<Keypair> | undefined;
 
 /** Sends one contract call for a user and pays its fee. Returns the transaction hash. */
 export function submitForUser(operation: xdr.Operation): Promise<string> {
-  return channelPool().use(async (channel) => {
+  channels ??= new ChannelPool(channelKeypairs());
+  return channels.use(async (channel) => {
     for (let attempt = 1; ; attempt++) {
       try {
         return await submitFrom(channel, await loadChannel(channel), operation);

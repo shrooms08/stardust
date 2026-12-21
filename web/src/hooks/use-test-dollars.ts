@@ -1,4 +1,4 @@
-import { explainTestDollars } from "@/lib/messages";
+import { explainTestDollars, testDollarsArrived } from "@/lib/messages";
 import { claimTestDollars } from "@/lib/test-dollars";
 import { useAccount } from "./use-account";
 import { type Action, useAction } from "./use-action";
@@ -10,6 +10,6 @@ export function useTestDollars(): Action<[], { sent: boolean; message: string }>
     const refusal = await claimTestDollars(address);
     if (refusal) return { sent: false, message: explainTestDollars(refusal) };
     await refresh();
-    return { sent: true, message: "10 test dollars have arrived." };
+    return { sent: true, message: testDollarsArrived() };
   });
 }

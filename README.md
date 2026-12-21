@@ -35,8 +35,8 @@ get test dollars, pay, watch your savings and history, withdraw, and sign back i
 Your wallet needs no XLM, because the app's server pays the network fees
 ([example payment](https://stellar.expert/explorer/testnet/tx/40f4745c8353edb5b3dc270b726662dd8f7532807a4069050f5f93f89ed7dd13)).
 
-**Not built yet:** the visual design, and a public website. The app looks plain and runs on your own
-computer. Stardust is not on mainnet, and it supports one token, USDC.
+**Not built yet:** the visual design, and a public website. The app looks plain, and for now you run it
+on your own computer. Stardust is not on mainnet, and it supports one token, USDC.
 
 ## Live on testnet
 
@@ -91,13 +91,13 @@ stellar tx new change-trust --source-account payer --network testnet --line $USD
 stellar tx new change-trust --source-account friend --network testnet --line $USDC_ASSET
 ```
 
-Next, get test USDC. This puts up 5,000 free test XLM in the Blend pool and borrows 20 USDC against
+Next, get test USDC. This puts up 5,000 free test XLM in the Blend pool and borrows 200 USDC against
 it (`2` means supply collateral, `4` means borrow):
 
 ```sh
 stellar contract invoke --id $POOL --network testnet --source-account payer -- submit \
   --from $PAYER --spender $PAYER --to $PAYER \
-  --requests "[{\"request_type\":2,\"address\":\"$XLM\",\"amount\":\"50000000000\"},{\"request_type\":4,\"address\":\"$USDC\",\"amount\":\"200000000\"}]"
+  --requests "[{\"request_type\":2,\"address\":\"$XLM\",\"amount\":\"50000000000\"},{\"request_type\":4,\"address\":\"$USDC\",\"amount\":\"2000000000\"}]"
 ```
 
 Now pay 3.40 USDC, look at the savings and withdraw them. USDC has 7 decimals, so 3.40 is
@@ -142,11 +142,21 @@ npm run dev
 
 Then open http://localhost:3100. There is a debug page with technical details at `/dev`.
 
+Each wallet can get 50 test dollars once, and the app gives them out at most 40 times a day.
+
+### How the live site is configured
+
+The site is made to run on [Railway](https://railway.com), from the `web` folder of this repository.
+`web/railpack.json` and `web/package.json` fix the Node version and the build and start commands. In
+the Railway dashboard, set the root directory to `/web` and the health check path to `/api/health`.
+
 | Environment variable | What it is |
 | --- | --- |
-| `SPONSOR_SECRET_KEY` | Secret key of the testnet account that gives out test dollars. The five accounts that pay network fees are derived from it and get their XLM from friendbot. |
+| `SPONSOR_SECRET_KEY` | Required. Secret key of the testnet account that gives out test dollars. The five accounts that pay network fees are derived from it and get their XLM from friendbot. |
+| `ENABLE_DEV_PAGE` | Optional. Set to `true` to open the debug page at `/dev`, which is off on a live site. |
 
-Each wallet can get 10 test dollars once, and the app gives them out at most 50 times a day.
+The site works on whatever address it is served from. Passkeys belong to that address, so a wallet
+created on one address cannot be opened on another.
 
 ## Risks
 
@@ -163,6 +173,8 @@ Each wallet can get 10 test dollars once, and the app gives them out at most 50 
   of its resource limits, the whole transaction fails, including the payment, and no money moves.
 - **The history list covers 7 days.** The network does not keep events for longer. The totals always
   include everything.
+- **Limits per visitor reset when the server restarts.** They are kept in memory. The once-per-wallet
+  and daily limits on test dollars are read from the chain and do not reset.
 - **Withdrawals depend on the pool.** If too much of it is lent out, you may have to wait.
 - **Moving savings through Blend directly can blur the numbers.** If you withdraw your savings in
   Blend and then supply your own money before using Stardust again, Stardust may count some of that

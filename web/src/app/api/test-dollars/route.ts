@@ -4,9 +4,10 @@ import { isSameOrigin, visitorOf } from "@/lib/server/http";
 import { RateLimiter } from "@/lib/server/rate-limit";
 import { type TestDollarsResult, sendTestDollars } from "@/lib/server/test-dollars";
 
-const limiter = new RateLimiter(10, 60 * 60 * 1000);
+/** One visitor can take at most a quarter of what is given out in a day. */
+const limiter = new RateLimiter(10, 24 * 60 * 60 * 1000);
 
-/** Sends 10 test USDC to a wallet, once. Body: `{ address }`. Answers with a TestDollarsResult. */
+/** Sends test USDC to a wallet, once. Body: `{ address }`. Answers with a TestDollarsResult. */
 export async function POST(request: Request): Promise<Response> {
   if (!isSameOrigin(request)) return new Response("Requests must come from this site", { status: 403 });
   if (!limiter.allow(visitorOf(request))) return refuse("rate_limited", 429);

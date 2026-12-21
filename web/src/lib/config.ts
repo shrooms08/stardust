@@ -9,7 +9,7 @@ export const USDC = "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU";
 export const USDC_UNIT = 10_000_000n;
 
 /** How much "Get test dollars" sends. */
-export const TEST_DOLLARS = 10n * USDC_UNIT;
+export const TEST_DOLLARS = 50n * USDC_UNIT;
 
 export type Shop = { id: string; name: string; price: bigint; address: string };
 

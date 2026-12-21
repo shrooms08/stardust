@@ -5,7 +5,8 @@ import type { TestDollarsRefusal } from "../messages";
 import { ChannelPool } from "./channel-pool";
 import { SequenceTakenError, server, sponsorKeypair, submitFrom } from "./submit";
 
-const DAILY_CAP = 50;
+/** 2,000 test USDC a day. */
+const DAILY_CAP = 40;
 const MAX_ATTEMPTS = 5;
 
 export type TestDollarsResult =
@@ -16,7 +17,7 @@ export type TestDollarsResult =
 const line = new ChannelPool(["sponsor"]);
 
 /**
- * Sends test dollars, at most once per wallet and 50 times a day. Both limits are read from the
+ * Sends test dollars, at most once per wallet and DAILY_CAP times a day. Both limits are read from the
  * chain, so they survive restarts and need no database.
  *
  * The sequence number is loaded before the limits are checked. If another server instance pays out
