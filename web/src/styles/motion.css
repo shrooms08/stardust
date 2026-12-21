@@ -338,10 +338,10 @@ html {
 }
 @keyframes lm-phone-roll {
   0%,
-  28% {
+  24% {
     transform: translateY(0);
   }
-  42%,
+  37%,
   100% {
     transform: translateY(calc(var(--digit) * -1em));
   }
