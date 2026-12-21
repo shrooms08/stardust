@@ -22,7 +22,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <WalletProvider>
       <script dangerouslySetInnerHTML={{ __html: OPENING_SCRIPT }} />
-      <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
+      <script id="intro-script" dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
       <Notice />
       <WalletGate landing={<Landing />}>{children}</WalletGate>
     </WalletProvider>

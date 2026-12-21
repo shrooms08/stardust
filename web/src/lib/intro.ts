@@ -23,7 +23,6 @@ export function stardustIntro(config: { dots: string; arms: number; swirl: strin
   };
 
   const bytes = Uint8Array.from(atob(config.dots), (c) => c.charCodeAt(0));
-  const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
   function start(mode: Mode) {
     stopRunning();
@@ -113,21 +112,30 @@ export function stardustIntro(config: { dots: string; arms: number; swirl: strin
       return;
     }
 
-    // The dots: where each starts, the bend of its path, when it leaves and how long it flies.
+    // The dust: a whirlpool. Each speck winds inward along the logo's own spiral extended beyond its
+    // arms, so an arm is drawn from its tip toward its root. CURL is how the arms curl, measured from
+    // the artwork: going outward their angle falls by about 1.9 radians for each e-fold of radius.
+    // Screen angles grow clockwise, so inward along the arms is clockwise (TURN), the way the logo
+    // turns on the page.
+    const CURL = -1.9;
+    const TURN = 1;
     const scale = Math.min(devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
     const context = canvas.getContext("2d") as CanvasRenderingContext2D;
     context.scale(scale, scale);
-    const fly = short ? 460 : 1250;
+    const fly = short ? 460 : 1100; // by then every speck has arrived
+    const settle = fly + (short ? 220 : 450); // the cloud keeps turning until then, easing to rest
     const keepEvery = small || short ? 2 : 1;
+    const middleX = left + size / 2;
+    const middleY = top + size / 2;
+    const reach = Math.hypot(width, height) / 2;
     type Dot = {
-      x0: number;
-      y0: number;
-      cx: number;
-      cy: number;
-      x1: number;
-      y1: number;
+      r1: number;
+      a1: number;
+      r0: number;
+      floor: number;
+      spin: number;
       at: number;
       time: number;
       star: boolean;
@@ -136,57 +144,80 @@ export function stardustIntro(config: { dots: string; arms: number; swirl: strin
     for (let i = 0; i < bytes.length / 2; i++) {
       const star = i >= config.arms;
       if (!star && i % keepEvery) continue;
-      const x1 = left + (bytes[i * 2] / 255) * size;
-      const y1 = top + (bytes[i * 2 + 1] / 255) * size;
-      const x0 = short ? x1 + (Math.random() - 0.5) * width * 0.7 : Math.random() * width;
-      const y0 = short ? y1 + (Math.random() - 0.5) * height * 0.5 : Math.random() * height;
-      const bend = (Math.random() - 0.5) * 0.7;
-      const time = fly * (0.55 + Math.random() * 0.4);
+      const ox = (bytes[i * 2] / 255 - 0.5) * size;
+      const oy = (bytes[i * 2 + 1] / 255 - 0.5) * size;
+      const r1 = Math.hypot(ox, oy);
+      const outward = Math.min(1, r1 / (size / 2)); // 0 at the centre, 1 at an arm's tip
+      // Outer arms settle first, inner parts later, the centre star last
+      const finish = star
+        ? fly * (0.97 + Math.random() * 0.05)
+        : fly * (0.6 + (1 - outward) * 0.3 + (Math.random() - 0.5) * 0.08);
+      const time = fly * (star ? 0.4 + Math.random() * 0.15 : 0.5 + Math.random() * 0.25);
+      const at = Math.max(0, finish - time);
       dots.push({
-        x0,
-        y0,
-        x1,
-        y1,
-        cx: (x0 + x1) / 2 - (y1 - y0) * bend,
-        cy: (y0 + y1) / 2 + (x1 - x0) * bend,
-        at: Math.random() * (fly - time),
-        time,
+        r1,
+        a1: Math.atan2(oy, ox),
+        r0:
+          r1 +
+          reach * (star ? 0.1 + Math.random() * 0.2 : (short ? 0.25 : 0.3) + Math.random() * 0.6),
+        floor: Math.max(r1, size * 0.06),
+        spin: short ? Math.PI * (0.8 + Math.random() * 0.3) : 0.5 + Math.random() * 0.6,
+        at,
+        time: finish - at,
         star,
       });
     }
     const radius = small || short ? 1.15 : 1.35;
+    const swirlImage = logo.querySelector("img") as HTMLImageElement;
+    const settleTurn = short ? 0.3 : 0.6; // radians the whole cloud still turns while easing to rest
 
     const began = performance.now();
     const draw = (now: number) => {
       const elapsed = now - began;
-      context.clearRect(0, 0, width, height);
+      const resting = Math.min(1, elapsed / settle);
+      const whole = -TURN * settleTurn * (1 - resting) * (1 - resting);
+      swirlImage.style.transform = `rotate(${whole}rad)`;
+      // Fade the last frame instead of clearing it: a faint, short trail behind the fastest specks
+      context.globalAlpha = 1;
+      context.fillStyle = "rgba(7, 7, 9, 0.42)";
+      context.fillRect(0, 0, width, height);
+      context.fillStyle = "#fff";
       for (const dot of dots) {
-        const t = easeOut(Math.min(1, Math.max(0, (elapsed - dot.at) / dot.time)));
-        const u = 1 - t;
-        const x = u * u * dot.x0 + 2 * u * t * dot.cx + t * t * dot.x1;
-        const y = u * u * dot.y0 + 2 * u * t * dot.cy + t * t * dot.y1;
-        context.globalAlpha = (dot.star ? 0.95 : 0.8) * (0.35 + 0.65 * t);
-        context.fillStyle = "#fff";
-        context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        const s = Math.min(1, Math.max(0, (elapsed - dot.at) / dot.time));
+        if (dot.star && s === 0) continue;
+        const inward = s * s * (3 - 2 * s); // speeds up, then slows and settles
+        const r = dot.r1 + (dot.r0 - dot.r1) * (1 - inward);
+        const along = short ? 0 : CURL * Math.log((r - dot.r1 + dot.floor) / dot.floor);
+        const lead = short ? 1 - inward : (1 - s) * (1 - s); // the cloud's own turning at the start
+        const angle = dot.a1 + along - TURN * dot.spin * lead + whole;
+        context.globalAlpha = dot.star ? 0.95 * s * s : 0.8 * (0.3 + 0.7 * s);
+        context.fillRect(
+          middleX + r * Math.cos(angle) - radius,
+          middleY + r * Math.sin(angle) - radius,
+          radius * 2,
+          radius * 2,
+        );
       }
       if (!short)
-        count.textContent = String(
-          Math.min(99, Math.floor((elapsed / (fly + 250)) * 100)),
-        ).padStart(3, "0");
-      if (elapsed < fly + 260) frame = requestAnimationFrame(draw);
+        count.textContent = String(Math.min(99, Math.floor(resting * 100))).padStart(3, "0");
+      if (elapsed < settle) frame = requestAnimationFrame(draw);
+      else {
+        swirlImage.style.transform = "";
+        swirlImage.classList.add("turning"); // the logo's own slow turn takes over
+      }
     };
     frame = requestAnimationFrame(draw);
 
-    // The dots become the solid logo, and the centre star flares once.
-    later(fly, () => {
+    // While it still turns, the dots soften into the solid logo; the centre star flares last.
+    later(fly - 60, () => {
       canvas.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 260,
-        easing: "ease-out",
+        duration: short ? 220 : 380,
+        easing: "ease-in-out",
         fill: "forwards",
       });
       logo.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: 260,
-        easing: "ease-out",
+        duration: short ? 220 : 380,
+        easing: "ease-in-out",
         fill: "forwards",
       });
       flare.animate(
@@ -196,8 +227,8 @@ export function stardustIntro(config: { dots: string; arms: number; swirl: strin
           { opacity: 0, transform: "scale(1.5)" },
         ],
         {
-          duration: short ? 320 : 560,
-          delay: 120,
+          duration: short ? 300 : 560,
+          delay: short ? 60 : 120,
           easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
           fill: "forwards",
         },
@@ -205,7 +236,7 @@ export function stardustIntro(config: { dots: string; arms: number; swirl: strin
     });
 
     if (short) {
-      later(fly + 140, () => fadeOut(250));
+      later(fly + 160, () => fadeOut(250));
       return;
     }
 
@@ -223,6 +254,22 @@ export function stardustIntro(config: { dots: string; arms: number; swirl: strin
       root.classList.add("open"); // the dark screen dissolves (styles/motion.css)
       if (glide) {
         html.dataset.glide = "";
+        // Turn the swirl into the same angle as the pill's own turning swirl as it lands there
+        const angleOf = (element: Element | null) => {
+          const turn = element ? new DOMMatrix(getComputedStyle(element).transform) : null;
+          return turn ? Math.atan2(turn.b, turn.a) : 0;
+        };
+        const from = angleOf(swirlImage);
+        const to = angleOf(target?.querySelector(".swirl") ?? null) + (560 / 160000) * 2 * Math.PI;
+        swirlImage.classList.remove("turning");
+        swirlImage.animate(
+          [{ transform: `rotate(${from}rad)` }, { transform: `rotate(${to}rad)` }],
+          {
+            duration: 560,
+            easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+            fill: "forwards",
+          },
+        );
         logo.animate(
           [
             { transform: `translate(${left}px,${top}px) scale(1)` },
@@ -236,7 +283,7 @@ export function stardustIntro(config: { dots: string; arms: number; swirl: strin
       }
     };
     const ready = () => document.readyState === "complete";
-    later(fly + 420, function wait() {
+    later(settle + 20, function wait() {
       if (ready() || performance.now() - began > 5000) handOver();
       else later(100, wait);
     });

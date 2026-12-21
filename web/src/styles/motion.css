@@ -610,6 +610,23 @@ html {
    The opening sequence (lib/intro.ts). The script moves its parts with the Web Animations API; these
    rules place them. The safety fade takes it away after 7 s whatever happens to the script.
    --------------------------------------------------------------------------------------------------- */
+/* Until the opening's script has drawn its dark screen, a dark cover hides the page's first paint. It
+   fades away by itself, so a page whose scripts do not run still appears after a moment. */
+@keyframes intro-gap {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+body:has(#intro-script)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  background: #070709;
+  pointer-events: none;
+  animation: intro-gap 200ms 250ms forwards;
+}
 @keyframes intro-safety {
   to {
     opacity: 0;
@@ -653,6 +670,10 @@ html {
   inset: 0;
   width: 100%;
   height: 100%;
+}
+/* After the dust settles, the swirl keeps the logo's own slow turn (as .star .swirl) */
+.intro-logo img.turning {
+  animation: spin 160s linear infinite;
 }
 /* The centre star's flare: the prismatic ring, soft at the edge */
 .intro-logo i {
