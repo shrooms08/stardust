@@ -8,6 +8,10 @@ v2 lending pool. See `README.md` for the product and its limits.
 - `contracts/stardust/src/lib.rs`: the contract (`#![no_std]`)
 - `contracts/stardust/src/test.rs`: unit tests, run against the real Blend contracts
 - `Cargo.toml`: workspace root, with pinned dependency versions
+- `web`: Next.js test page for passkey wallets, built on `smart-account-kit`
+  - `src/lib/wallet.ts`: everything that touches the passkey (browser)
+  - `src/lib/sponsor.ts` and `src/app/api`: the account that pays fees (server only)
+  - `scripts/headless-proof.mjs`: the same payment from a smart account, without a browser
 
 ## Rules
 
@@ -19,7 +23,10 @@ v2 lending pool. See `README.md` for the product and its limits.
   metadata the network expects.
 - Two behaviours must hold after any change: a Blend failure never blocks a payment, and the Stardust
   contract never holds funds.
-- Before committing, run `cargo fmt --all`, `cargo clippy --all-targets -- -D warnings` and
+- `SPONSOR_SECRET_KEY` belongs only in `web/.env.local`. Never import `sponsor.ts` from browser code,
+  and keep `/api/relay` limited to the calls it already allows.
+- Before committing changes in `web`, run `npm run lint` and `npm run build` there.
+- Before committing contract changes, run `cargo fmt --all`, `cargo clippy --all-targets -- -D warnings` and
   `cargo test`.
 
 ## How to run
@@ -93,3 +100,14 @@ This uses the variables from the previous section:
 stellar contract deploy --wasm target/wasm32v1-none/release/stardust.wasm \
   --source-account payer --network testnet -- --pool $POOL --token $USDC
 ```
+
+### Try the passkey test page
+
+```sh
+cd web
+npm install
+echo "SPONSOR_SECRET_KEY=$(stellar keys secret payer)" > .env.local
+npm run dev
+```
+
+Then open http://localhost:3100.

@@ -30,8 +30,13 @@ change stays in your wallet.
 **Built:** the contract, live on Stellar testnet and saving into Blend's own testnet pool, with 34
 unit tests that run against Blend's compiled contracts.
 
-**Not built yet:** there is no frontend, app or wallet integration. You use the contract from the
-command line. It is not on mainnet, and it supports one token, USDC.
+It also works with passkey wallets: a smart wallet unlocked with a fingerprint can pay through
+Stardust and own its savings in Blend, without holding XLM for fees. A plain test page in `web`
+proves this
+([example payment](https://stellar.expert/explorer/testnet/tx/17b4e2abc00da3af918d8829963ceeea4196ed61fbe582799f1ae006a20e76d3)).
+
+**Not built yet:** the real app. The test page is unstyled, runs only on your own computer, and
+cannot withdraw savings yet. Stardust is not on mainnet, and it supports one token, USDC.
 
 ## Live on testnet
 
@@ -121,9 +126,26 @@ stellar contract deploy --wasm target/wasm32v1-none/release/stardust.wasm \
   --source-account payer --network testnet -- --pool $POOL --token $USDC
 ```
 
+### Try the passkey test page
+
+You need Node.js 22.12 or newer, a browser with passkey support, and a funded testnet account to pay
+the network fees and give out test dollars. The `payer` account from above works while it still holds
+test USDC. This puts its secret key in `web/.env.local`, which git ignores:
+
+```sh
+cd web
+npm install
+echo "SPONSOR_SECRET_KEY=$(stellar keys secret payer)" > .env.local
+npm run dev
+```
+
+Then open http://localhost:3100 and use the buttons from left to right.
+
 ## Risks
 
-- **Stardust is unaudited hackathon code on testnet.** Do not use it with real money.
+- **Stardust is unaudited hackathon code on testnet.** Do not use it with real money. The passkey
+  wallet library it uses, [smart-account-kit](https://github.com/stellar/smart-account-kit), is
+  also unaudited.
 - **Blend is a third-party lending protocol, and savings carry its risk.** In February 2026 the
   YieldBlox pool on Blend V2 lost about $10 million. Published analysis
   ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain))
