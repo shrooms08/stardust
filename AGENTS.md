@@ -13,8 +13,8 @@ v2 lending pool. See `README.md` for the product and its limits.
 
 - Testnet only. Never commit secret keys, seed phrases or `.env` files. Identities live in the
   Stellar CLI key store.
-- Keep `soroban-sdk` on 25.x: `blend-contract-sdk` 2.25.0 is built on it, and mixing versions does
-  not compile.
+- Keep `soroban-sdk` on 25.x: `blend-contract-sdk` 2.25.0 is built on it, and the two must share
+  the same SDK version.
 - Build with `stellar contract build`, not `cargo build --target wasm32v1-none`. It adds flags and
   metadata the network expects.
 - Two behaviours must hold after any change: a Blend failure never blocks a payment, and the Stardust
@@ -47,7 +47,7 @@ Run these in one terminal session. First, create two funded testnet accounts and
 stellar keys generate payer --network testnet --fund
 stellar keys generate friend --network testnet --fund
 
-STARDUST=CDHWX3J4NUE2P3QHURETIVFEIZMRGZW5IWUTWWDXOVPGBPHMWRIJR2PX
+STARDUST=CCKBOAYMPFVUOHNTKGJYIHAQCJADWV5IYO4T63FZIM5OTNSSUOEXQDOG
 POOL=CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF
 USDC=CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU
 XLM=CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC

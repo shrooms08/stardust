@@ -27,7 +27,7 @@ change stays in your wallet.
 
 ## What is real today
 
-**Built:** the contract, live on Stellar testnet and saving into Blend's own testnet pool, with 32
+**Built:** the contract, live on Stellar testnet and saving into Blend's own testnet pool, with 34
 unit tests that run against Blend's compiled contracts.
 
 **Not built yet:** there is no frontend, app or wallet integration. You use the contract from the
@@ -36,15 +36,15 @@ command line. It is not on mainnet, and it supports one token, USDC.
 ## Live on testnet
 
 Contract:
-[`CDHWX3J4NUE2P3QHURETIVFEIZMRGZW5IWUTWWDXOVPGBPHMWRIJR2PX`](https://stellar.expert/explorer/testnet/contract/CDHWX3J4NUE2P3QHURETIVFEIZMRGZW5IWUTWWDXOVPGBPHMWRIJR2PX)
+[`CCKBOAYMPFVUOHNTKGJYIHAQCJADWV5IYO4T63FZIM5OTNSSUOEXQDOG`](https://stellar.expert/explorer/testnet/contract/CCKBOAYMPFVUOHNTKGJYIHAQCJADWV5IYO4T63FZIM5OTNSSUOEXQDOG)
 on Stellar testnet.
 
 | Transaction | Result |
 | --- | --- |
-| [Pay 3.40 USDC](https://stellar.expert/explorer/testnet/tx/50ed1b2e020c6d3ee19393c9976cb9275320c0e4ec0193edbb447b30dc9eff25) | Recipient got 3.40, and 0.60 was saved to Blend |
-| [Pay 2.00 USDC](https://stellar.expert/explorer/testnet/tx/fba0fe18e388a129ee9099e13d34582e9effd296582ca5258e670fdbd50b962b) | Exact amount, so nothing to save |
-| [Withdraw 0.25 USDC](https://stellar.expert/explorer/testnet/tx/2db84febe5ec22472c67b46c102d64ce4b4c20d4ba1296c2b5e4968f2d5dd891) | 0.25 back to the payer |
-| [Withdraw all](https://stellar.expert/explorer/testnet/tx/e76d993ebaf402e94e52ea9c71eea9cbbe29c85cb609e0c09f9c8dc5e11fbf37) | The remaining 0.3499999 back to the payer (Blend rounds down by 0.0000001) |
+| [Pay 3.40 USDC](https://stellar.expert/explorer/testnet/tx/c35c4e631e2dbf0ae683250087a95e88bef7ebbddf9e1ec19ca3ea01a6723fb7) | Recipient got 3.40, and 0.60 was saved to Blend |
+| [Pay 2.00 USDC](https://stellar.expert/explorer/testnet/tx/f2e915a741c4143568d9a1e3c46c1c4e3ebcc1a2eb1a0122a37e3fd974082a70) | Exact amount, so nothing to save |
+| [Withdraw 0.25 USDC](https://stellar.expert/explorer/testnet/tx/b82bfd348dadf1638749388e4256f75c91296fcf34d732206567799ca9ce57d3) | 0.25 back to the payer |
+| [Withdraw all](https://stellar.expert/explorer/testnet/tx/3c07b7d43a1571e3d86e81ffadb8f027ffc7f1d7f5e5edf6487ba8d01a08b294) | The remaining 0.3499999 back to the payer (Blend rounds down by 0.0000001) |
 
 The pool and USDC addresses used below come from Blend's
 [testnet address list](https://github.com/blend-capital/blend-utils/blob/main/testnet.contracts.json).
@@ -74,7 +74,7 @@ Run these in one terminal session. First, create two funded testnet accounts and
 stellar keys generate payer --network testnet --fund
 stellar keys generate friend --network testnet --fund
 
-STARDUST=CDHWX3J4NUE2P3QHURETIVFEIZMRGZW5IWUTWWDXOVPGBPHMWRIJR2PX
+STARDUST=CCKBOAYMPFVUOHNTKGJYIHAQCJADWV5IYO4T63FZIM5OTNSSUOEXQDOG
 POOL=CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF
 USDC=CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU
 XLM=CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC

@@ -22,6 +22,10 @@ const B_RATE_SCALE: i128 = 1_000_000_000_000;
 /// Blend's `InvalidBTokenMintAmount`: the deposit is worth less than one pool share.
 const BLEND_DEPOSIT_TOO_SMALL: u32 = 1216;
 
+/// Asks Blend for a user's full balance: Blend caps a withdrawal at what the user has. Large
+/// enough for any balance, and small enough not to overflow Blend's share calculation.
+const EVERYTHING: i128 = i64::MAX as i128;
+
 /// Storage lifetimes, in ledgers of about 5 seconds. These are the values Blend v2 uses: 100 to
 /// 120 days for user data and 30 to 31 days for the contract itself. An entry that does expire is
 /// archived, not deleted, and is restored by the next transaction that uses it.
@@ -273,9 +277,13 @@ impl Stardust {
 
     /// Moves all of the user's Stardust savings, including yield, back to their wallet. Leaves
     /// anything they supplied to Blend on their own. Returns the amount withdrawn.
+    ///
+    /// If the user also has their own supply in the pool, the amount is rounded down to 0.0001 of
+    /// a token and the trace left behind still counts as savings. In that case `WithdrawFailed`
+    /// can mean that interest moved the amount after signing: signing again fixes it.
     pub fn withdraw_all(e: Env, user: Address) -> Result<i128, Error> {
         user.require_auth();
-        withdraw_up_to(&e, &user, i128::MAX)
+        withdraw_up_to(&e, &user, EVERYTHING)
     }
 }
 
@@ -306,23 +314,39 @@ fn save(e: &Env, config: &Config, user: &Address, amount: i128) -> SaveStatus {
 }
 
 /// Withdraws the smaller of `limit` and the full value of the user's Stardust savings.
+///
+/// The user's signature covers the exact amount requested from Blend, while the value of the
+/// savings grows with every ledger. A request based on that value would stop matching the signature
+/// before the transaction is confirmed, so the request uses a fixed amount wherever it can.
 fn withdraw_up_to(e: &Env, user: &Address, limit: i128) -> Result<i128, Error> {
     let config = load_config(e);
     let mut account = load_account(e, user);
     let position = Position::load(e, &config, user);
     account.shares = account.shares.min(position.shares);
 
-    // The value is rounded down and Blend rounds the shares it burns up, so asking for the full
-    // value never needs more shares than the user has and leaves no share behind.
-    let amount = position.value_of(account.shares).min(limit);
-    if amount == 0 {
+    let value = position.value_of(account.shares);
+    if value == 0 {
         return Err(Error::NothingSaved);
     }
+    let requested = if limit <= value || account.shares == position.shares {
+        // Either less than the savings, or the savings are all there is and Blend applies the cap.
+        limit.min(EVERYTHING)
+    } else {
+        // The user's own supply sits next to the savings and must stay, so the amount has to follow
+        // the value. Rounding it down keeps it stable for longer.
+        let step = (config.unit / 10_000).max(1);
+        if value > step {
+            value - value % step
+        } else {
+            value
+        }
+    };
+    let amount = requested.min(value);
     let Ok(Ok(after)) = pool::Client::new(e, &config.pool).try_submit(
         user,
         user,
         user,
-        &request(e, &config, WITHDRAW, amount),
+        &request(e, &config, WITHDRAW, requested),
     ) else {
         return Err(Error::WithdrawFailed);
     };

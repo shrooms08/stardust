@@ -9,8 +9,8 @@ use blend_contract_sdk::{
 use soroban_sdk::{
     contract, contractimpl, contracttype,
     testutils::{
-        storage::Persistent as _, Address as _, BytesN as _, Events as _, IssuerFlags, Ledger,
-        MockAuth, MockAuthInvoke,
+        storage::Persistent as _, Address as _, AuthorizedFunction, BytesN as _, Events as _,
+        IssuerFlags, Ledger, MockAuth, MockAuthInvoke,
     },
     token::{StellarAssetClient, TokenClient},
     vec, Address, BytesN, Env, Event as _, IntoVal, String, Symbol, Val, Vec,
@@ -704,4 +704,63 @@ fn user_records_are_kept_alive_for_months() {
             .get_ttl(&DataKey::Account(s.payer.clone()))
     });
     assert!(ttl >= 100 * 17_280, "expires after {ttl} ledgers");
+}
+
+/// The user signs the exact Blend request, but interest keeps accruing until the transaction is
+/// confirmed. The request must therefore not depend on the current value of the savings.
+#[test]
+fn a_signed_full_withdrawal_stays_valid_while_interest_accrues() {
+    let s = Setup::new();
+    let signed_amount = || {
+        let (_, call) = s.env.auths().first().unwrap().clone();
+        let AuthorizedFunction::Contract((_, _, args)) = &call.sub_invocations[0].function else {
+            panic!("expected a call to Blend");
+        };
+        let requests: Vec<pool::Request> = args.get_unchecked(3).into_val(&s.env);
+        requests.get_unchecked(0).amount
+    };
+    let withdraw_all = || {
+        let paid_out = s.client().mock_all_auths().withdraw_all(&s.payer);
+        (signed_amount(), paid_out)
+    };
+    let withdraw_too_much = || {
+        let paid_out = s.client().mock_all_auths().withdraw(&s.payer, &(100 * ONE));
+        (signed_amount(), paid_out)
+    };
+
+    s.pay(3_4000000);
+    let first = withdraw_all();
+    s.pay(3_4000000);
+    s.accrue_a_year_of_yield();
+    let second = withdraw_all();
+    assert_ne!(first.1, second.1, "the payouts should differ by the yield");
+    assert_eq!(first.0, second.0);
+
+    s.pay(3_4000000);
+    let first = withdraw_too_much();
+    s.pay(3_4000000);
+    s.accrue_a_year_of_yield();
+    let second = withdraw_too_much();
+    assert_ne!(first.1, second.1, "the payouts should differ by the yield");
+    assert_eq!(first.0, second.0);
+}
+
+/// With the user's own supply in the same pool, Blend cannot be asked for "everything", so the
+/// amount is rounded down to 0.0001 to stay the same for as long as possible.
+#[test]
+fn withdraw_all_next_to_the_users_own_supply_leaves_at_most_a_trace() {
+    let s = Setup::new();
+    s.pay(3_4000000);
+    s.accrue_a_year_of_yield();
+    s.blend_direct(&s.payer, 0, 10 * ONE);
+    let before = s.client().stats(&s.payer);
+
+    let paid_out = s.client().mock_all_auths().withdraw_all(&s.payer);
+
+    let after = s.client().stats(&s.payer);
+    assert_eq!(paid_out % 0_0001000, 0);
+    assert!(before.current_value - paid_out < 0_0001000);
+    assert!(after.current_value < 0_0001000);
+    let own = |stats: &Stats| stats.pool_position - stats.current_value;
+    assert!((own(&before) - own(&after)).abs() <= 1); // Blend rounds by one base unit
 }
