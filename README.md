@@ -1,53 +1,145 @@
 # Stardust
 
-A Soroban contract on Stellar that saves your spare change. Each payment is rounded up to the next
-whole token unit, and the difference is supplied to a [Blend v2](https://docs.blend.capital)
-lending pool, where it earns yield. Paying 3.40 USDC sends 3.40 and saves 0.60.
+Stardust is a smart contract on Stellar that saves your spare change: each time you pay someone in
+USDC, it rounds the payment up to the next whole dollar and puts the difference into a lending pool
+to earn yield. It is for people who already pay in stablecoins and want to save without thinking
+about it.
 
-**Status: Phase 0, testnet proof only.** Unaudited. Do not use on mainnet.
+## How it works
 
-## Contract
+1. **Pay.** You pay someone 3.40 USDC through Stardust. They receive exactly 3.40.
+2. **Round up.** The payment is rounded up to 4.00, which leaves 0.60 of spare change.
+3. **Save.** In the same transaction, the 0.60 goes into a [Blend](https://docs.blend.capital)
+   lending pool, where it earns yield. The deposit belongs to your own address. Stardust never holds
+   your money.
+4. **Withdraw.** Take out part of your savings, or all of it, whenever the pool has funds available.
+
+The payment comes first. If Blend refuses the deposit, the payment still goes through and the spare
+change stays in your wallet.
 
 | Function | What it does |
 | --- | --- |
-| `__constructor(pool, token)` | Sets the Blend pool and the token to save. Fails if the pool does not list the token. |
-| `pay(from, to, token, amount)` | Pays `to`, then supplies the round-up to Blend for `from`. Returns the amount saved. |
-| `saved(user)` | The user's balance in the pool, including yield. |
-| `withdraw(user, amount)` | Moves savings back to the user. Capped at their full balance. |
+| `pay(from, to, token, amount)` | Pays `to`, then tries to save the round-up. Returns the amounts paid and saved, and a status. |
+| `stats(user)` | Total saved, total withdrawn, number of round-ups, current value with yield, and whole pool balance. |
+| `saved(user)` | Whole pool balance only. Includes anything the user supplied to Blend without Stardust. |
+| `withdraw(user, amount)` | Returns part of the savings to the user. |
+| `withdraw_all(user)` | Returns all Stardust savings, including yield. |
 
-The Blend position belongs to the user's own address. Stardust never holds funds, and users can
-always withdraw from Blend directly.
+## What is real today
 
-### Known limits
+**Built:** the contract, live on Stellar testnet and saving into Blend's own testnet pool, with 32
+unit tests that run against Blend's compiled contracts.
 
-- `saved` reads the user's whole non-collateral balance of the token in that pool. If they also
-  supplied to it outside Stardust, that amount is included.
-- `pay` is all or nothing. If Blend refuses the deposit (for example, the pool is frozen, or the
-  round-up is a single base unit, 0.0000001), the payment fails too and no money moves.
+**Not built yet:** there is no frontend, app or wallet integration. You use the contract from the
+command line. It is not on mainnet, and it supports one token, USDC.
 
-## Testnet addresses
+## Live on testnet
 
-| What | Address | Source |
-| --- | --- | --- |
-| Blend v2 pool (`TestnetV2`) | `CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF` | [blend-utils/testnet.contracts.json](https://github.com/blend-capital/blend-utils/blob/main/testnet.contracts.json) |
-| USDC | `CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU` | same file |
-| Stardust contract | `CBUO7AVWUDPIZZYCNEUWUZSC6U6SUZ6M3KAG63NMVBIFE5VG7JC7W6H4` | deployed from this repo, 2026-12-21 |
+Contract:
+[`CDHWX3J4NUE2P3QHURETIVFEIZMRGZW5IWUTWWDXOVPGBPHMWRIJR2PX`](https://stellar.expert/explorer/testnet/contract/CDHWX3J4NUE2P3QHURETIVFEIZMRGZW5IWUTWWDXOVPGBPHMWRIJR2PX)
+on Stellar testnet.
 
-The [Blend deployments page](https://docs.blend.capital/mainnet-deployments) links to that file.
+| Transaction | Result |
+| --- | --- |
+| [Pay 3.40 USDC](https://stellar.expert/explorer/testnet/tx/50ed1b2e020c6d3ee19393c9976cb9275320c0e4ec0193edbb447b30dc9eff25) | Recipient got 3.40, and 0.60 was saved to Blend |
+| [Pay 2.00 USDC](https://stellar.expert/explorer/testnet/tx/fba0fe18e388a129ee9099e13d34582e9effd296582ca5258e670fdbd50b962b) | Exact amount, so nothing to save |
+| [Withdraw 0.25 USDC](https://stellar.expert/explorer/testnet/tx/2db84febe5ec22472c67b46c102d64ce4b4c20d4ba1296c2b5e4968f2d5dd891) | 0.25 back to the payer |
+| [Withdraw all](https://stellar.expert/explorer/testnet/tx/e76d993ebaf402e94e52ea9c71eea9cbbe29c85cb609e0c09f9c8dc5e11fbf37) | The remaining 0.3499999 back to the payer (Blend rounds down by 0.0000001) |
 
-To get test USDC, use the faucet button on [testnet.blend.capital](https://testnet.blend.capital),
-or supply friendbot XLM to the pool as collateral and borrow USDC. The account needs a USDC
-trustline first.
+The pool and USDC addresses used below come from Blend's
+[testnet address list](https://github.com/blend-capital/blend-utils/blob/main/testnet.contracts.json).
 
-## Develop
+## How to run
 
-Needs Rust 1.84+, the `wasm32v1-none` target and the Stellar CLI.
+You need:
+
+- [Rust](https://rustup.rs) 1.84 or newer, with the target added by `rustup target add wasm32v1-none`
+- [Stellar CLI](https://developers.stellar.org/docs/tools/cli/install-cli) 30 or newer
+  (`brew install stellar-cli` on macOS)
+
+### Build and test
 
 ```sh
-cargo test               # unit tests against the real Blend contracts
-stellar contract build   # writes target/wasm32v1-none/release/stardust.wasm
+git clone https://github.com/shrooms08/stardust
+cd stardust
+cargo test
+stellar contract build
 ```
 
-`soroban-sdk` is pinned to 25.x because `blend-contract-sdk` 2.25.0 is built on it.
+### Try the live contract
 
-Keep testnet identities in the Stellar CLI key store (`stellar keys generate`), never in this repo.
+Run these in one terminal session. First, create two funded testnet accounts and let them hold USDC:
+
+```sh
+stellar keys generate payer --network testnet --fund
+stellar keys generate friend --network testnet --fund
+
+STARDUST=CDHWX3J4NUE2P3QHURETIVFEIZMRGZW5IWUTWWDXOVPGBPHMWRIJR2PX
+POOL=CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF
+USDC=CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU
+XLM=CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
+USDC_ASSET=USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56
+PAYER=$(stellar keys public-key payer)
+FRIEND=$(stellar keys public-key friend)
+
+stellar tx new change-trust --source-account payer --network testnet --line $USDC_ASSET
+stellar tx new change-trust --source-account friend --network testnet --line $USDC_ASSET
+```
+
+Next, get test USDC. This puts up 5,000 free test XLM in the Blend pool and borrows 20 USDC against
+it (`2` means supply collateral, `4` means borrow):
+
+```sh
+stellar contract invoke --id $POOL --network testnet --source-account payer -- submit \
+  --from $PAYER --spender $PAYER --to $PAYER \
+  --requests "[{\"request_type\":2,\"address\":\"$XLM\",\"amount\":\"50000000000\"},{\"request_type\":4,\"address\":\"$USDC\",\"amount\":\"200000000\"}]"
+```
+
+Now pay 3.40 USDC, look at the savings and withdraw them. USDC has 7 decimals, so 3.40 is
+`34000000`:
+
+```sh
+stellar contract invoke --id $STARDUST --network testnet --source-account payer -- \
+  pay --from $PAYER --to $FRIEND --token $USDC --amount 34000000
+
+stellar contract invoke --id $STARDUST --network testnet --source-account payer -- \
+  stats --user $PAYER
+
+stellar contract invoke --id $STARDUST --network testnet --source-account payer -- \
+  withdraw --user $PAYER --amount 2500000
+
+stellar contract invoke --id $STARDUST --network testnet --source-account payer -- \
+  withdraw_all --user $PAYER
+```
+
+### Deploy your own copy
+
+This uses the variables from the previous section:
+
+```sh
+stellar contract deploy --wasm target/wasm32v1-none/release/stardust.wasm \
+  --source-account payer --network testnet -- --pool $POOL --token $USDC
+```
+
+## Risks
+
+- **Stardust is unaudited hackathon code on testnet.** Do not use it with real money.
+- **Blend is a third-party lending protocol, and savings carry its risk.** In February 2026 the
+  YieldBlox pool on Blend V2 lost about $10 million. Published analysis
+  ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain))
+  blames how that pool's price oracle was configured, not Blend's core contracts, but depositors in
+  any pool depend on how it is run.
+- **Saving can be skipped.** If the pool refuses a deposit, the payment completes and nothing is
+  saved. The network does not let a contract catch every kind of failure: if a transaction runs out
+  of its resource limits, the whole transaction fails, including the payment, and no money moves.
+- **Withdrawals depend on the pool.** If too much of it is lent out, you may have to wait.
+- **Moving savings through Blend directly can blur the numbers.** If you withdraw your savings in
+  Blend and then supply your own money before using Stardust again, Stardust may count some of that
+  money as savings. Withdrawals still only ever go to you.
+
+## Credit
+
+The round-up savings idea is inspired by round-up apps on other chains. This is a new implementation
+for Stellar, built during the hackathon window.
+
+Licensed under [MIT](LICENSE).

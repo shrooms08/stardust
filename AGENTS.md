@@ -1,59 +1,95 @@
 # Agent instructions
 
-This is a Stellar smart-contract workspace (Soroban). Each contract is a workspace member under `contracts/<name>/`.
+Stardust is a Soroban contract (Stellar) that rounds payments up and saves the difference in a Blend
+v2 lending pool. See `README.md` for the product and its limits.
 
 ## Layout
 
-- `Cargo.toml` — workspace root; contract crates inherit `soroban-sdk` from here
-- `contracts/<name>/src/lib.rs` — contract implementation (`#![no_std]`)
-- `contracts/<name>/src/test.rs` — host-side unit tests
+- `contracts/stardust/src/lib.rs`: the contract (`#![no_std]`)
+- `contracts/stardust/src/test.rs`: unit tests, run against the real Blend contracts
+- `Cargo.toml`: workspace root, with pinned dependency versions
 
-## Build
+## Rules
 
-From the workspace root:
+- Testnet only. Never commit secret keys, seed phrases or `.env` files. Identities live in the
+  Stellar CLI key store.
+- Keep `soroban-sdk` on 25.x: `blend-contract-sdk` 2.25.0 is built on it, and mixing versions does
+  not compile.
+- Build with `stellar contract build`, not `cargo build --target wasm32v1-none`. It adds flags and
+  metadata the network expects.
+- Two behaviours must hold after any change: a Blend failure never blocks a payment, and the Stardust
+  contract never holds funds.
+- Before committing, run `cargo fmt --all`, `cargo clippy --all-targets -- -D warnings` and
+  `cargo test`.
+
+## How to run
+
+You need:
+
+- [Rust](https://rustup.rs) 1.84 or newer, with the target added by `rustup target add wasm32v1-none`
+- [Stellar CLI](https://developers.stellar.org/docs/tools/cli/install-cli) 30 or newer
+  (`brew install stellar-cli` on macOS)
+
+### Build and test
 
 ```sh
+git clone https://github.com/shrooms08/stardust
+cd stardust
+cargo test
 stellar contract build
 ```
 
-That compiles every `cdylib` member to WASM. Artifacts land in `target/wasm32v1-none/release/*.wasm`. Build one crate with `stellar contract build --package <name>`.
+### Try the live contract
 
-Do not substitute this with `cargo build --target wasm32v1-none`. `stellar contract build` applies the flags and metadata the network expects.
-
-The `wasm32v1-none` Rust target must be installed (`rustup target add wasm32v1-none`). Rust 1.84 or newer is required for that target. Rust 1.82 and 1.83 cannot build contracts.
-
-## Test
-
-Host tests run with the normal Cargo test harness (not on-chain):
+Run these in one terminal session. First, create two funded testnet accounts and let them hold USDC:
 
 ```sh
-cargo test
+stellar keys generate payer --network testnet --fund
+stellar keys generate friend --network testnet --fund
+
+STARDUST=CDHWX3J4NUE2P3QHURETIVFEIZMRGZW5IWUTWWDXOVPGBPHMWRIJR2PX
+POOL=CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF
+USDC=CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU
+XLM=CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
+USDC_ASSET=USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56
+PAYER=$(stellar keys public-key payer)
+FRIEND=$(stellar keys public-key friend)
+
+stellar tx new change-trust --source-account payer --network testnet --line $USDC_ASSET
+stellar tx new change-trust --source-account friend --network testnet --line $USDC_ASSET
 ```
 
-A single crate: `cargo test -p <name>`.
-
-## Deploy and invoke
-
-On testnet, after a successful build:
+Next, get test USDC. This puts up 5,000 free test XLM in the Blend pool and borrows 20 USDC against
+it (`2` means supply collateral, `4` means borrow):
 
 ```sh
-stellar contract deploy \
-  --wasm target/wasm32v1-none/release/<name>.wasm \
-  --source-account <identity> \
-  --network testnet \
-  --alias <alias> \
-  -- --pool <blend_pool> --token <token>
-
-stellar contract invoke \
-  --id <alias> \
-  --network testnet \
-  --source-account <identity> \
-  -- saved --user <address>
+stellar contract invoke --id $POOL --network testnet --source-account payer -- submit \
+  --from $PAYER --spender $PAYER --to $PAYER \
+  --requests "[{\"request_type\":2,\"address\":\"$XLM\",\"amount\":\"50000000000\"},{\"request_type\":4,\"address\":\"$USDC\",\"amount\":\"200000000\"}]"
 ```
 
-`stellar contract invoke --id <id> -- -h` prints the generated CLI for the deployed contract.
+Now pay 3.40 USDC, look at the savings and withdraw them. USDC has 7 decimals, so 3.40 is
+`34000000`:
 
-## Further reading
+```sh
+stellar contract invoke --id $STARDUST --network testnet --source-account payer -- \
+  pay --from $PAYER --to $FRIEND --token $USDC --amount 34000000
 
-- https://developers.stellar.org/docs/build/smart-contracts/overview
-- https://github.com/stellar/soroban-examples
+stellar contract invoke --id $STARDUST --network testnet --source-account payer -- \
+  stats --user $PAYER
+
+stellar contract invoke --id $STARDUST --network testnet --source-account payer -- \
+  withdraw --user $PAYER --amount 2500000
+
+stellar contract invoke --id $STARDUST --network testnet --source-account payer -- \
+  withdraw_all --user $PAYER
+```
+
+### Deploy your own copy
+
+This uses the variables from the previous section:
+
+```sh
+stellar contract deploy --wasm target/wasm32v1-none/release/stardust.wasm \
+  --source-account payer --network testnet -- --pool $POOL --token $USDC
+```
