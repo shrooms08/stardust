@@ -49,6 +49,7 @@ export function AccountProvider({ address, children }: { address: string; childr
   );
 }
 
+/** The signed-in wallet's balance, Stardust totals and recent activity, and a way to reload them. */
 export function useAccount(): Account {
   const value = useContext(AccountContext);
   if (!value) throw new Error("useAccount needs an AccountProvider");

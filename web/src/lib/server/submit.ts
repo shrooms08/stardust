@@ -1,8 +1,8 @@
 import "server-only";
-import { createHmac } from "node:crypto";
 import { type Account, Keypair, TransactionBuilder, rpc, type xdr } from "@stellar/stellar-sdk";
 import { NETWORK_PASSPHRASE, RPC_URL } from "../config";
 import { ChannelPool } from "./channel-pool";
+import { deriveChannels } from "./channels";
 import { failedFromStaleSimulation } from "./stale-simulation";
 
 /** Paid on top of the resource fee, so transactions still get in when testnet is busy. */
@@ -15,7 +15,6 @@ const MAX_RESOURCE_FEE = 5n * 10_000_000n;
  * times the estimate (once 32,086 stroops against 8,221). The network refunds what is not used.
  */
 const RENT_ALLOWANCE = 200_000n;
-const CHANNEL_COUNT = 5;
 const MAX_ATTEMPTS = 5;
 
 export const server = new rpc.Server(RPC_URL);
@@ -51,11 +50,7 @@ export function sponsorKeypair(): Keypair {
  * and others wait in line. Their keys are derived from the sponsor's, so there is one secret.
  */
 export function channelKeypairs(): Keypair[] {
-  return Array.from({ length: CHANNEL_COUNT }, (_, index) =>
-    Keypair.fromRawEd25519Seed(
-      createHmac("sha256", sponsorSecret()).update(`stardust-channel-${index}`).digest(),
-    ),
-  );
+  return deriveChannels(sponsorSecret());
 }
 
 let channels: ChannelPool<Keypair> | undefined;

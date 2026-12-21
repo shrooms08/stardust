@@ -23,6 +23,7 @@ export type Wallet = {
 
 const WalletContext = createContext<Wallet | null>(null);
 
+/** Opens the wallet this browser used last, if any, and offers creating, signing in and out. */
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -31,7 +32,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     let current = true;
     wallet.restoreWallet().then(
       (address) => {
-        if (current) setSession(address ? { status: "signed_in", address } : { status: "signed_out" });
+        if (current)
+          setSession(address ? { status: "signed_in", address } : { status: "signed_out" });
       },
       (error) => {
         console.error(error);
@@ -63,6 +65,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Whether a wallet is open, and the actions that change that. */
 export function useWallet(): Wallet {
   const value = useContext(WalletContext);
   if (!value) throw new Error("useWallet needs a WalletProvider");

@@ -25,6 +25,9 @@ export type WithdrawalFlow = {
 /** `null` means everything. */
 type Request = bigint | null;
 
+/**
+ * Withdrawing savings: some or all of them, each confirmed with a passkey, then the account reloaded.
+ */
 export function useWithdrawal(): WithdrawalFlow {
   const { address, stats, refresh } = useAccount();
   const [formError, setFormError] = useState<string | null>(null);

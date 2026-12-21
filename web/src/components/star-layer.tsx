@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 /** Where text and controls sit, so the stardust stays out from behind them. */
 const KEEP_CLEAR =
-  ".lmenu .menu, .lpill, .tag, .sub, .cta, .fine, .lerror, .stage, .lp h2, .card, .links .btn, .foot > *, .rcpt, .scard, .sstar";
+  ".lmenu .menu, .lpill, .tag, .sub, .cta, .fine, .example, .lerror, .stage, .lp h2, .card, .links .btn, .foot > *, .rcpt, .scard, .sstar";
 /** Dark sections: stardust there is light; everywhere else it is dark. */
 const DARK = ".lhero, .ldark";
 

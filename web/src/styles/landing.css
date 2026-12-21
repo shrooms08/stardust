@@ -210,7 +210,18 @@
 .stage {
   position: relative;
   flex: none;
-  margin: 56px 0 64px;
+  margin: 56px 0 24px;
+}
+/* Marks the phone picture and the story as illustrations, not anyone's live data */
+.example {
+  font-size: 13px;
+  color: var(--g2);
+}
+.stage + .example {
+  margin-bottom: 24px;
+}
+h2 + .example {
+  margin-top: 12px;
 }
 /* A soft light under the phone, which grows with it. Plain white: prismatic glow is kept for money. */
 .dglow {

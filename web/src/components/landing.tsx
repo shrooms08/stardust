@@ -83,6 +83,7 @@ export function Landing() {
             <EntryButtons />
             <p className="fine">No seed phrase. No fees. Uses your fingerprint or face.</p>
             <PhonePreview />
+            <p className="example">Example</p>
           </PauseOffscreen>
         </header>
         <main>
@@ -115,6 +116,7 @@ export function Landing() {
             <h2 className="ink sl" data-rv="" data-tl="">
               <Words text="One day of spare change" />
             </h2>
+            <p className="example">Example</p>
             <Story
               fallback={
                 <div className="rcpt" data-rv="">
