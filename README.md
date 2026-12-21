@@ -128,7 +128,7 @@ stellar contract deploy --wasm target/wasm32v1-none/release/stardust.wasm \
 
 ### Run the web app
 
-You need Node.js 22.12 or newer, a browser with passkey support, and a funded testnet account that
+You need Node.js 24, a browser with passkey support, and a funded testnet account that
 holds test USDC. The `payer` account from above works. This puts its secret key in `web/.env.local`,
 which git ignores:
 
