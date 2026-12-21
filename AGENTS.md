@@ -8,9 +8,12 @@ v2 lending pool. See `README.md` for the product and its limits.
 - `contracts/stardust/src/lib.rs`: the contract (`#![no_std]`)
 - `contracts/stardust/src/test.rs`: unit tests, run against the real Blend contracts
 - `Cargo.toml`: workspace root, with pinned dependency versions
-- `web`: Next.js app. Pages are thin and hold no logic, so they can be restyled freely.
+- `design`: the approved design (`Stardust.html`, 8 MB: do not read it whole) and the logo layers
+- `web`: Next.js app. Pages and components are presentational and hold no money logic.
   - `src/app/(app)`: the screens. `src/app/dev`: a debug page
-  - `src/hooks`: everything the screens use
+  - `src/components`: the visual pieces. `src/hooks`: everything the screens use
+  - `src/styles`: the design as CSS. All colours, sizes and timings are in `tokens.css`, and all
+    looping or one-off animations in `motion.css`
   - `src/lib`: money arithmetic, messages, and calls to the chain. `wallet.ts` is the only file that
     touches the passkey library
   - `src/lib/server` and `src/app/api`: server only. Pays fees, sends test dollars, finds wallets
@@ -31,6 +34,9 @@ v2 lending pool. See `README.md` for the product and its limits.
 - `SPONSOR_SECRET_KEY` belongs only in `web/.env.local` and the host's variables. Never import `src/lib/server` from browser
   code, except types, and keep `/api/relay` limited to the calls it already allows.
 - Amounts are `bigint` base units (7 decimals) everywhere. Convert only to display them.
+- Screens show amounts with exactly two decimals. Interest under a cent is "less than 0.01".
+- Animate only `transform` and `opacity`, and give every animation a reduced-motion version. The
+  prismatic glow is only for the star and for money being saved.
 - Every error a user can meet needs a plain message in `src/lib/messages.ts`.
 - Before committing changes in `web`, run `npm test`, `npm run lint` and
   `npm run build` there.

@@ -31,12 +31,22 @@ change stays in your wallet.
 unit tests that run against Blend's compiled contracts.
 
 **Also built:** a web app in `web` with the complete flow. You create a wallet with your fingerprint,
-get test dollars, pay, watch your savings and history, withdraw, and sign back in with your passkey.
-Your wallet needs no XLM, because the app's server pays the network fees
+get test dollars, pay, watch your star grow with every round-up, withdraw, and sign back in with your
+passkey. Your wallet needs no XLM, because the app's server pays the network fees
 ([example payment](https://stellar.expert/explorer/testnet/tx/40f4745c8353edb5b3dc270b726662dd8f7532807a4069050f5f93f89ed7dd13)).
 
-**Not built yet:** the visual design, and a public website. The app looks plain, and for now you run it
-on your own computer. Stardust is not on mainnet, and it supports one token, USDC.
+It is live at
+[stardust-production-4533c3fb.up.railway.app](https://stardust-production-4533c3fb.up.railway.app).
+
+| Landing page |
+| --- |
+| ![The landing page of Stardust, with the tagline: Your spare change, saved in the stars](docs/screenshots/landing.png) |
+
+| Pay confirmation | Savings |
+| --- | --- |
+| <img src="docs/screenshots/pay-confirmation.png" width="300" alt="Paying 3.40 for coffee: 0.60 goes to your savings and 4.00 leaves your wallet"> | <img src="docs/screenshots/savings.png" width="300" alt="The Savings screen, with a star that grows with every round-up and 1.35 saved"> |
+
+**Limits:** Stardust is not on mainnet, and it supports one token, USDC.
 
 ## Live on testnet
 
@@ -184,5 +194,8 @@ created on one address cannot be opened on another.
 
 The round-up savings idea is inspired by round-up apps on other chains. This is a new implementation
 for Stellar, built during the hackathon window.
+
+The fonts are DM Sans and DM Mono, under the SIL Open Font License (`web/src/fonts`). The design source,
+produced during the hackathon, is in `design`.
 
 Licensed under [MIT](LICENSE).
