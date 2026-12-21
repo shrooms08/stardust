@@ -1,6 +1,7 @@
 import "server-only";
 import { HORIZON_URL, STARDUST } from "../config";
 import { channelKeypairs, sponsorKeypair } from "./submit";
+import { DAILY_CAP, claimsToday } from "./test-dollars";
 
 const CACHE_MS = 60_000;
 const TIMEOUT_MS = 4_000;
@@ -17,9 +18,16 @@ export type Health = {
   feeAccountsFunded: boolean | null;
   /** Rounded down to hundreds. Null when it could not be checked just now. */
   testDollarsRemaining: number | null;
+  /** Claims paid today (UTC), out of the daily cap. Null when it could not be checked just now. */
+  testDollarsClaimedToday: number | null;
+  testDollarsDailyCap: number;
 };
 
-let cached: { at: number; accounts: Promise<Pick<Health, "feeAccountsFunded" | "testDollarsRemaining">> } | undefined;
+type Accounts = Pick<
+  Health,
+  "feeAccountsFunded" | "testDollarsRemaining" | "testDollarsClaimedToday"
+>;
+let cached: { at: number; accounts: Promise<Accounts> } | undefined;
 
 /**
  * Says whether the site is running, with a rough look at the accounts behind it. The site counts as
@@ -31,22 +39,32 @@ export async function readHealth(): Promise<Health> {
   }
   const accounts = await cached.accounts;
   const commit = process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? null;
-  return { status: "ok", network: "testnet", contract: STARDUST, commit, ...accounts };
+  return {
+    status: "ok",
+    network: "testnet",
+    contract: STARDUST,
+    commit,
+    ...accounts,
+    testDollarsDailyCap: DAILY_CAP,
+  };
 }
 
-async function readAccounts() {
+async function readAccounts(): Promise<Accounts> {
   try {
-    const [sponsor, ...channels] = await Promise.all(
-      [sponsorKeypair(), ...channelKeypairs()].map((keypair) => readBalances(keypair.publicKey())),
-    );
-    const dollars = Math.floor(sponsor.usdc / 100) * 100;
+    const [claimed, sponsor, ...channels] = await Promise.all([
+      claimsToday(sponsorKeypair().publicKey()),
+      ...[sponsorKeypair(), ...channelKeypairs()].map((keypair) =>
+        readBalances(keypair.publicKey()),
+      ),
+    ]);
     return {
       feeAccountsFunded: channels.every((channel) => channel.xlm >= LOW_XLM),
-      testDollarsRemaining: dollars,
+      testDollarsRemaining: Math.floor(sponsor.usdc / 100) * 100,
+      testDollarsClaimedToday: claimed,
     };
   } catch (error) {
     console.error("[health]", error);
-    return { feeAccountsFunded: null, testDollarsRemaining: null };
+    return { feeAccountsFunded: null, testDollarsRemaining: null, testDollarsClaimedToday: null };
   }
 }
 

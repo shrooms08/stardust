@@ -3,11 +3,18 @@ import { createHmac } from "node:crypto";
 import { type Account, Keypair, TransactionBuilder, rpc, type xdr } from "@stellar/stellar-sdk";
 import { NETWORK_PASSPHRASE, RPC_URL } from "../config";
 import { ChannelPool } from "./channel-pool";
+import { failedFromStaleSimulation } from "./stale-simulation";
 
 /** Paid on top of the resource fee, so transactions still get in when testnet is busy. */
 const INCLUSION_FEE = "10000";
 /** Refuse to pay for anything unexpectedly expensive. A first payment costs about 1 XLM. */
 const MAX_RESOURCE_FEE = 5n * 10_000_000n;
+/**
+ * Room above the simulated resource fee for storage rent. When other users' transactions change
+ * Blend's shared pool data between our simulation and our turn in a ledger, the rent can be several
+ * times the estimate (once 32,086 stroops against 8,221). The network refunds what is not used.
+ */
+const RENT_ALLOWANCE = 200_000n;
 const CHANNEL_COUNT = 5;
 const MAX_ATTEMPTS = 5;
 
@@ -16,6 +23,15 @@ export const server = new rpc.Server(RPC_URL);
 /** Another transaction used the account's sequence number first. Nothing was sent. */
 export class SequenceTakenError extends Error {
   override name = "SequenceTakenError";
+}
+
+/**
+ * The network ran the transaction and stopped it because its fee did not cover the storage rent or
+ * resources it needed by then: what it touches changed after it was simulated. A failed transaction
+ * changes nothing, so it is safe to simulate it again and resend.
+ */
+export class StaleSimulationError extends Error {
+  override name = "StaleSimulationError";
 }
 
 function sponsorSecret(): string {
@@ -52,8 +68,10 @@ export function submitForUser(operation: xdr.Operation): Promise<string> {
       try {
         return await submitFrom(channel, await loadChannel(channel), operation);
       } catch (error) {
-        // Another server instance can use the same channel. Load the new sequence and try again.
-        if (!(error instanceof SequenceTakenError) || attempt === MAX_ATTEMPTS) throw error;
+        // Another server instance can use the same channel, or the simulation went out of date while
+        // other users acted on the same pool. Nothing happened either way: load and try again.
+        const retry = error instanceof SequenceTakenError || error instanceof StaleSimulationError;
+        if (!retry || attempt === MAX_ATTEMPTS) throw error;
         await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
       }
     }
@@ -92,6 +110,10 @@ export async function submitFrom(
     throw new Error(`Resource fee ${simulation.minResourceFee} is above the limit`);
   }
 
+  // The assembled transaction pays the resource fee set here, plus room for rent (RENT_ALLOWANCE).
+  const minimum = BigInt(simulation.minResourceFee);
+  const room = minimum / 2n > RENT_ALLOWANCE ? minimum / 2n : RENT_ALLOWANCE;
+  simulation.transactionData.setResourceFee(minimum + room);
   const prepared = rpc.assembleTransaction(transaction, simulation).build();
   prepared.sign(signer);
   const sent = await server.sendTransaction(prepared);
@@ -103,6 +125,12 @@ export async function submitFrom(
   }
 
   const confirmed = await server.pollTransaction(sent.hash, { attempts: 40 });
+  if (
+    confirmed.status === rpc.Api.GetTransactionStatus.FAILED &&
+    failedFromStaleSimulation(confirmed.resultXdr)
+  ) {
+    throw new StaleSimulationError(`Transaction ${sent.hash} needed more than its simulation said`);
+  }
   if (confirmed.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
     throw new Error(`Transaction ${sent.hash} ended as ${confirmed.status}`);
   }

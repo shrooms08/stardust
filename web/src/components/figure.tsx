@@ -83,12 +83,25 @@ export function StillRoll({ value }: { value: bigint }) {
   );
 }
 
+/**
+ * One digit's column: a strip of 0 to 9 that moves to the digit. Every column has the same width
+ * (base.css), wide enough for any digit, because DM Sans has no tabular figures and its digits differ a
+ * lot in width; a column as wide as its own digit let a wider one spill over its neighbours while it
+ * passed. The strip steps from whole digit to whole digit (`--steps`), so no frame shows half of one.
+ */
 function Digit({ digit, place }: { digit: number; place: number }) {
+  const [last, setLast] = useState(digit);
+  const [steps, setSteps] = useState(1);
+  if (digit !== last) {
+    setSteps(Math.abs(digit - last));
+    setLast(digit);
+  }
   return (
     <span className="roll">
-      {/* DM Sans digits differ in width, so the column takes the width of the digit it ends on. */}
-      <span className="width">{digit}</span>
-      <span className="strip" style={{ "--digit": digit, "--place": place } as React.CSSProperties}>
+      <span
+        className="strip"
+        style={{ "--digit": digit, "--place": place, "--steps": steps } as React.CSSProperties}
+      >
         {Array.from({ length: 10 }, (_, n) => (
           <span key={n}>{n}</span>
         ))}

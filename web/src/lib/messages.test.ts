@@ -56,13 +56,15 @@ describe("explainError", () => {
     expect(
       explainError(new Error("Smart account contract not found on-chain for credential x")),
     ).toMatch(/No Stardust wallet/);
-    expect(
-      explainError(Object.assign(new Error("x"), { name: "WalletProvenanceError" })),
-    ).toMatch(/minute/);
+    expect(explainError(Object.assign(new Error("x"), { name: "WalletProvenanceError" }))).toMatch(
+      /minute/,
+    );
   });
 
   it("says when the test network is busy", () => {
-    expect(explainError(new Error("NETWORK_BUSY: preflight queue full"))).toMatch(/busy.*Nothing was sent/);
+    expect(explainError(new Error("NETWORK_BUSY: preflight queue full"))).toMatch(
+      /busy.*Nothing was sent/,
+    );
   });
 
   it("falls back to a message without technical text", () => {
@@ -77,9 +79,9 @@ it("offers a retry only when the savings pool refused the withdrawal", () => {
 
 it("explains every way a saving can be skipped, and nothing when it was saved", () => {
   expect(explainSaveStatus("Saved")).toBeNull();
-  const reasons = (["ExactAmount", "TooSmall", "InsufficientBalance", "DepositFailed"] as const).map(
-    explainSaveStatus,
-  );
+  const reasons = (
+    ["ExactAmount", "TooSmall", "InsufficientBalance", "DepositFailed"] as const
+  ).map(explainSaveStatus);
   expect(reasons.every(Boolean)).toBe(true);
   expect(new Set(reasons).size).toBe(4);
 });
@@ -87,7 +89,12 @@ it("explains every way a saving can be skipped, and nothing when it was saved", 
 it("explains amount problems and test dollar refusals", () => {
   expect(explainAmountProblem("too_many_decimals")).toMatch(/2 decimal/);
   expect(explainTestDollars("already_claimed")).toMatch(/already/);
-  expect(explainTestDollars("daily_cap")).toMatch(/tomorrow/);
+  expect(explainTestDollars("daily_cap", new Date("2026-12-21T21:10:00Z"))).toBe(
+    "Test dollars have run out for today. More arrive at midnight UTC, in about 3 hours.",
+  );
+  expect(explainTestDollars("daily_cap", new Date("2026-12-21T23:30:00Z"))).toMatch(
+    /run out for today\. More arrive at midnight UTC, in less than an hour\.$/,
+  );
 });
 
 it("names the amount that is really sent", () => {

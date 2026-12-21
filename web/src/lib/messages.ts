@@ -4,7 +4,8 @@ import type { AmountProblem } from "./money";
 import type { RecipientProblem } from "./recipient";
 
 /** The contract's SaveStatus: what happened to the round-up of a payment. */
-export type SaveStatus = "Saved" | "ExactAmount" | "TooSmall" | "InsufficientBalance" | "DepositFailed";
+export type SaveStatus =
+  "Saved" | "ExactAmount" | "TooSmall" | "InsufficientBalance" | "DepositFailed";
 
 /** Why the server did not send test dollars. */
 export type TestDollarsRefusal = "already_claimed" | "daily_cap" | "rate_limited" | "unavailable";
@@ -53,15 +54,15 @@ export function isWithdrawRefused(error: unknown): boolean {
 const OUTCOME_UNKNOWN = /confirmation timed out|request timed out|ended as NOT_FOUND/i;
 
 const KNOWN_FAILURES: [pattern: RegExp, message: string][] = [
-  [
-    /NotAllowedError|AbortError/,
-    "The passkey check was cancelled or timed out. Nothing was sent.",
-  ],
+  [/NotAllowedError|AbortError/, "The passkey check was cancelled or timed out. Nothing was sent."],
   [
     /WebAuthn is not supported|WebAuthnNotSupported/,
     "This browser does not support passkeys. Try a current version of Safari, Chrome, Edge or Brave.",
   ],
-  [/NETWORK_BUSY/, "Stellar's test network is busy right now. Nothing was sent. Try again in a moment."],
+  [
+    /NETWORK_BUSY/,
+    "Stellar's test network is busy right now. Nothing was sent. Try again in a moment.",
+  ],
   [/RATE_LIMITED/, "Too many requests in a short time. Wait a few minutes and try again."],
   [
     OUTCOME_UNKNOWN,
@@ -80,8 +81,14 @@ const KNOWN_FAILURES: [pattern: RegExp, message: string][] = [
     /WalletAmbiguousError/,
     "This passkey belongs to more than one wallet, so we cannot tell which one to open.",
   ],
-  [/WalletCodeNotAcceptedError/, "This wallet was changed in another app and cannot be opened here."],
-  [/Failed to fetch|NetworkError|Load failed/, "The connection failed. Check your internet and try again."],
+  [
+    /WalletCodeNotAcceptedError/,
+    "This wallet was changed in another app and cannot be opened here.",
+  ],
+  [
+    /Failed to fetch|NetworkError|Load failed/,
+    "The connection failed. Check your internet and try again.",
+  ],
 ];
 
 /** Whether the transaction may or may not have gone through. */
@@ -156,12 +163,19 @@ export function testDollarsArrived(): string {
   return `${TEST_DOLLARS / USDC_UNIT} test dollars have arrived.`;
 }
 
-export function explainTestDollars(refusal: TestDollarsRefusal): string {
+/** When the day's test dollars come back: midnight UTC, said as a rough time from `now`. */
+function untilMidnightUtc(now: Date): string {
+  const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  const hours = Math.ceil((next - now.getTime()) / 3_600_000);
+  return hours <= 1 ? "in less than an hour" : `in about ${hours} hours`;
+}
+
+export function explainTestDollars(refusal: TestDollarsRefusal, now = new Date()): string {
   switch (refusal) {
     case "already_claimed":
       return `You have already claimed your ${TEST_DOLLARS / USDC_UNIT} test dollars.`;
     case "daily_cap":
-      return "All of today's test dollars have been given out. Please come back tomorrow.";
+      return `Test dollars have run out for today. More arrive at midnight UTC, ${untilMidnightUtc(now)}.`;
     case "rate_limited":
       return "Too many requests in a short time. Wait a few minutes and try again.";
     case "unavailable":

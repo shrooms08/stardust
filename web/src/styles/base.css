@@ -184,7 +184,10 @@ button:disabled {
 .act b,
 .shop,
 .press {
-  transition: transform 80ms var(--ease-out), opacity var(--fast), background-color var(--fast);
+  transition:
+    transform 80ms var(--ease-out),
+    opacity var(--fast),
+    background-color var(--fast);
 }
 .btn:active:not(:disabled),
 .rnd:active,
@@ -265,7 +268,9 @@ button:disabled {
   inset: 30%;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%);
-  transition: opacity 0.6s, transform 0.6s var(--ease-out);
+  transition:
+    opacity 0.6s,
+    transform 0.6s var(--ease-out);
 }
 .star .halo {
   position: absolute;
@@ -274,7 +279,9 @@ button:disabled {
   background: var(--prism-ring);
   filter: blur(20px);
   opacity: 0;
-  transition: opacity 0.6s, transform 0.6s var(--ease-out);
+  transition:
+    opacity 0.6s,
+    transform 0.6s var(--ease-out);
 }
 .star .orbit {
   position: absolute;
@@ -335,22 +342,23 @@ button:disabled {
 .on-pale .d {
   color: var(--dim-pale);
 }
+/* A rolling digit (components/figure.tsx). Every column is as wide as the widest digit's ink, with the
+   digit centred: tabular figures, which DM Sans lacks. The strip steps through whole digits. */
 .roll {
   display: inline-block;
   position: relative;
+  width: 0.6em;
   height: 1em;
   vertical-align: top;
-  /* clips above and below only, so tightly set digits keep their edges */
-  clip-path: inset(0 -0.4em);
-}
-.roll .width {
-  visibility: hidden;
+  /* clips above and below only, so a digit's edges are never cut */
+  clip-path: inset(0 -0.1em);
 }
 .roll .strip {
   position: absolute;
-  inset: 0 auto auto 0;
+  inset: 0 0 auto 0;
+  text-align: center;
   transform: translateY(calc(var(--digit) * -1em));
-  transition: transform 600ms var(--ease-out);
+  transition: transform 600ms steps(var(--steps, 1), jump-end);
   transition-delay: calc(var(--place) * 40ms);
 }
 .roll .strip > span {

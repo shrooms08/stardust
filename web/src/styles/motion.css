@@ -338,10 +338,10 @@ html {
 }
 @keyframes lm-phone-roll {
   0%,
-  10% {
+  28% {
     transform: translateY(0);
   }
-  36%,
+  42%,
   100% {
     transform: translateY(calc(var(--digit) * -1em));
   }
@@ -466,7 +466,8 @@ html {
   .lp.lm-sl .lhero.sl {
     animation-delay: calc(var(--px, 0) * -1s);
   }
-  /* The phone's total ticks from digit to digit, so a page stopped mid-scroll shows whole digits */
+  /* The phone's total ticks from digit to digit, so a page stopped mid-scroll shows whole digits. It
+     rests on 0.00 until the phone arrives and reaches 1.35 as the phone reaches full size. */
   .lp .stage .roll .strip.strip {
     animation-timing-function: steps(var(--digit), jump-end);
   }
@@ -507,7 +508,8 @@ html {
     animation: lm-fade 400ms var(--ease-out) 480ms backwards;
   }
   .lp.lm .rcpt.in .rtot .strip {
-    animation: lm-roll 700ms var(--ease-out) calc(560ms + var(--k, 0) * 90ms) backwards;
+    animation: lm-roll 700ms steps(var(--digit), jump-end) calc(560ms + var(--k, 0) * 90ms)
+      backwards;
   }
   .lp.lm .rcpt.in .rtot .pglow::after {
     animation: glow-once 900ms var(--ease-out) 1250ms backwards;

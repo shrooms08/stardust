@@ -3,15 +3,21 @@ import { Address, Contract, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { HORIZON_URL, TEST_DOLLARS, USDC } from "../config";
 import type { TestDollarsRefusal } from "../messages";
 import { ChannelPool } from "./channel-pool";
-import { SequenceTakenError, server, sponsorKeypair, submitFrom } from "./submit";
+import { type AccountTransaction, claimsOn } from "./claims";
+import {
+  SequenceTakenError,
+  StaleSimulationError,
+  server,
+  sponsorKeypair,
+  submitFrom,
+} from "./submit";
 
-/** 2,000 test USDC a day. */
-const DAILY_CAP = 40;
+/** 7,500 test USDC a day: enough for judging traffic. The sponsor holds enough for more than a day. */
+export const DAILY_CAP = 150;
 const MAX_ATTEMPTS = 5;
 
 export type TestDollarsResult =
-  | { sent: true; hash: string }
-  | { sent: false; refusal: TestDollarsRefusal };
+  { sent: true; hash: string } | { sent: false; refusal: TestDollarsRefusal };
 
 /** One claim at a time within this server. */
 const line = new ChannelPool(["sponsor"]);
@@ -30,7 +36,7 @@ export function sendTestDollars(wallet: string): Promise<TestDollarsResult> {
     for (let attempt = 1; ; attempt++) {
       const account = await server.getAccount(sponsor.publicKey());
       if (await hasReceivedUsdc(wallet)) return { sent: false, refusal: "already_claimed" };
-      if ((await sentToday(sponsor.publicKey())) >= DAILY_CAP) {
+      if ((await claimsToday(sponsor.publicKey())) >= DAILY_CAP) {
         return { sent: false, refusal: "daily_cap" };
       }
       const transfer = new Contract(USDC).call(
@@ -42,7 +48,8 @@ export function sendTestDollars(wallet: string): Promise<TestDollarsResult> {
       try {
         return { sent: true, hash: await submitFrom(sponsor, account, transfer) };
       } catch (error) {
-        if (!(error instanceof SequenceTakenError) || attempt === MAX_ATTEMPTS) throw error;
+        const retry = error instanceof SequenceTakenError || error instanceof StaleSimulationError;
+        if (!retry || attempt === MAX_ATTEMPTS) throw error;
       }
     }
   });
@@ -64,16 +71,16 @@ async function hasReceivedUsdc(wallet: string): Promise<boolean> {
   }
 }
 
-/** The sponsor account does little besides sending test dollars, so its transactions are the count. */
-async function sentToday(sponsor: string): Promise<number> {
+/**
+ * The sponsor sends little besides test dollars, so what it sent today is the count. Read from the
+ * chain, so it is shared by every copy of the server and survives restarts.
+ */
+export async function claimsToday(sponsor: string): Promise<number> {
   const response = await fetch(
-    `${HORIZON_URL}/accounts/${sponsor}/transactions?order=desc&limit=${DAILY_CAP}`,
+    `${HORIZON_URL}/accounts/${sponsor}/transactions?order=desc&limit=${Math.min(200, DAILY_CAP + 20)}`,
     { cache: "no-store" },
   );
   if (!response.ok) throw new Error(`Horizon answered ${response.status}`);
-  const { _embedded } = (await response.json()) as {
-    _embedded: { records: { created_at: string }[] };
-  };
-  const today = new Date().toISOString().slice(0, 10);
-  return _embedded.records.filter((record) => record.created_at.startsWith(today)).length;
+  const { _embedded } = (await response.json()) as { _embedded: { records: AccountTransaction[] } };
+  return claimsOn(_embedded.records, sponsor, new Date().toISOString().slice(0, 10));
 }
