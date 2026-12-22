@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect } from "react";
+import { STARDUST, approach } from "@/lib/motion";
 
 /**
  * Runs in the page right after the headline, before the first paint: it finds which words share a
@@ -53,7 +54,10 @@ export function LandingMotion() {
   return null;
 }
 
-/** Plays each `[data-rv]` element's entrance once, when it comes into view. */
+/**
+ * Plays each `[data-rv]` element's entrance once, as it comes into view: a little before it reaches the
+ * screen, so it has finished while still comfortably in view.
+ */
 function revealOnEntry(root: HTMLElement): () => void {
   const items = [...root.querySelectorAll<HTMLElement>("[data-rv]")];
   // What is already on screen, or above it, stays as it is: it must not vanish and come back.
@@ -70,7 +74,7 @@ function revealOnEntry(root: HTMLElement): () => void {
         observer.unobserve(entry.target);
       }
     },
-    { threshold: 0 },
+    { threshold: 0, rootMargin: "0px 0px 12% 0px" },
   );
   for (const item of items) if (!item.classList.contains("seen")) observer.observe(item);
   return () => observer.disconnect();
@@ -158,28 +162,46 @@ function scrubWithScroll(root: HTMLElement): () => void {
 const MAGNET = { reach: 90, pull: 0.14, most: 6 };
 
 /**
- * With a mouse or trackpad only: the main button leans toward the pointer. The spring back is a CSS
- * transition (styles/motion.css). The stardust's own pointer effects are in star-layer.tsx.
+ * With a mouse or trackpad only: the main button leans toward the pointer, a little behind it, and
+ * eases back to rest when the pointer leaves. It follows the clock, so it is the same at any frame
+ * rate, and draws only while it is moving. The stardust's own pointer effects are in star-layer.tsx.
  */
 function followPointer(root: HTMLElement): () => void {
   const magnet = root.querySelector<HTMLButtonElement>(".cta .btn.w");
   let x = 0;
   let y = 0;
+  let mx = 0;
+  let my = 0;
   let frame = 0;
+  let last = 0;
 
-  const update = () => {
+  const update = (now: number) => {
     frame = 0;
     if (!magnet) return;
+    // Where the pointer is measured against the button at rest, so its own lean does not feed back
     const box = magnet.getBoundingClientRect();
-    const dx = x - (box.left + box.width / 2);
-    const dy = y - (box.top + box.height / 2);
+    const dx = x - (box.left - mx + box.width / 2);
+    const dy = y - (box.top - my + box.height / 2);
     const near =
       !magnet.disabled &&
       Math.abs(dx) < box.width / 2 + MAGNET.reach &&
       Math.abs(dy) < box.height / 2 + MAGNET.reach;
     const lean = (d: number) => Math.max(-MAGNET.most, Math.min(MAGNET.most, d * MAGNET.pull));
-    magnet.style.setProperty("--mx", near ? `${lean(dx).toFixed(1)}px` : "0px");
-    magnet.style.setProperty("--my", near ? `${lean(dy).toFixed(1)}px` : "0px");
+    const dt = last ? Math.min(64, now - last) : 16;
+    last = now;
+    const tx = near ? lean(dx) : 0;
+    const ty = near ? lean(dy) : 0;
+    mx = approach(mx, tx, dt, STARDUST.magnet);
+    my = approach(my, ty, dt, STARDUST.magnet);
+    const settled = Math.abs(mx - tx) < 0.05 && Math.abs(my - ty) < 0.05;
+    if (settled) {
+      mx = tx;
+      my = ty;
+    }
+    magnet.style.setProperty("--mx", `${mx.toFixed(2)}px`);
+    magnet.style.setProperty("--my", `${my.toFixed(2)}px`);
+    if (settled) last = 0;
+    else frame = requestAnimationFrame(update);
   };
 
   const onMove = (event: PointerEvent) => {

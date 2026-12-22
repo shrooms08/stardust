@@ -337,6 +337,24 @@ h2 + .example {
   font-family: var(--font-mono), ui-monospace, monospace;
   letter-spacing: 0.04em;
 }
+/* The phone picture's total (components/phone-total.tsx): each column holds its ten digits in one
+   place, as wide as the widest digit, and shows one */
+.xroll {
+  display: inline-block;
+  position: relative;
+  width: 0.6em;
+  height: 1em;
+  vertical-align: top;
+}
+.xroll > span {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  opacity: 0;
+}
+.xroll > .on {
+  opacity: 1;
+}
 .sbar {
   display: flex;
   gap: 6px;
@@ -357,7 +375,7 @@ h2 + .example {
   background: #fff;
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 500ms var(--ease-out);
+  transition: transform var(--t-medium) var(--ease-move);
 }
 .sbar i.on::after {
   transform: none;
@@ -405,13 +423,16 @@ h2 + .example {
   color: var(--g2);
   opacity: 0;
   transform: translateY(6px);
+  transition:
+    opacity var(--t-small-exit) var(--ease-exit),
+    transform var(--t-small-exit) var(--ease-exit);
 }
 .sround.on {
   opacity: 1;
   transform: none;
   transition:
-    opacity 400ms var(--ease-out),
-    transform 400ms var(--ease-out);
+    opacity var(--t-medium) var(--ease-enter),
+    transform var(--t-medium) var(--ease-enter);
 }
 .sround .ptext {
   font-size: 17px;

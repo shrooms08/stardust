@@ -1,22 +1,32 @@
+import type { OPENING } from "./motion";
+
 /**
  * The opening sequence: dust flies together into the logo, the logo flares, and the page appears.
  *
  * It runs as an inline script at the top of the page (INTRO_SCRIPT in app/(app)/layout.tsx), so it
  * starts before the rest of the page has loaded, which keeps loading behind it. The function below is
- * turned into text, so it must not use anything outside itself.
+ * turned into text, so it must not use anything outside itself: its timings and curves are handed to
+ * it from lib/motion.ts (`OPENING`).
  *
- * - On the landing page (about 2 s) the logo then glides into the hero's logo pill and the hero's own
- *   entrance continues from there (styles/motion.css waits while `html[data-intro="landing"]`).
+ * - On the landing page (about 2.8 s) the logo then glides into the hero's logo pill and the hero's
+ *   own entrance continues from there (styles/motion.css waits while `html[data-intro="landing"]`).
  *   If the page has not finished loading by then, the assembled logo waits with the counter.
- * - In the app, and when someone signs in, a short version (0.85 s) only forms, flares and fades.
+ * - In the app, and when someone signs in, a short version (1.1 s) only forms, flares and fades.
  * - With reduced motion it is a plain fade of the logo.
  * - A click, a tap or a key skips it. A hidden tab ends it. If anything goes wrong it removes itself,
  *   and styles/motion.css fades it out after 7 s whatever happens. Nothing on the page waits for it.
  */
-export function stardustIntro(config: { dots: string; arms: number; swirl: string; star: string }) {
+export function stardustIntro(config: {
+  dots: string;
+  arms: number;
+  swirl: string;
+  star: string;
+  motion: typeof OPENING;
+}) {
   type Mode = "landing" | "app";
   const html = document.documentElement;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motion = config.motion;
   let stopCurrent: (() => void) | null = null;
   const stopRunning = () => {
     if (stopCurrent) stopCurrent();
@@ -80,9 +90,9 @@ export function stardustIntro(config: { dots: string; arms: number; swirl: strin
             event.preventDefault();
           };
           addEventListener("click", swallow, { capture: true, once: true });
-          setTimeout(() => removeEventListener("click", swallow, true), 1000);
+          setTimeout(() => removeEventListener("click", swallow, true), motion.skipFade * 3);
         }
-        setTimeout(() => root.remove(), 350);
+        setTimeout(() => root.remove(), motion.skipFade);
       } else {
         root.remove();
       }
@@ -95,20 +105,17 @@ export function stardustIntro(config: { dots: string; arms: number; swirl: strin
     addEventListener("keydown", skip, true);
     document.addEventListener("visibilitychange", onHidden);
 
-    const fadeOut = (ms: number) => {
-      root.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: ms,
-        easing: "ease-out",
-        fill: "forwards",
-      });
+    const fadeOut = (ms: number, easing = motion.exit) => {
+      root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing, fill: "forwards" });
       later(ms, () => end(false));
     };
 
-    // Reduced motion: the logo fades in and the screen fades away.
+    // Reduced motion: the logo fades in and the screen fades away, as plainly as ever.
     if (reduce) {
+      const plain = motion.reduced;
       canvas.remove();
-      logo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: "forwards" });
-      later(short ? 300 : 600, () => fadeOut(300));
+      logo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: plain.in, fill: "forwards" });
+      later(short ? plain.holdApp : plain.holdLanding, () => fadeOut(plain.out, plain.curve));
       return;
     }
 
@@ -124,8 +131,9 @@ export function stardustIntro(config: { dots: string; arms: number; swirl: strin
     canvas.height = Math.round(height * scale);
     const context = canvas.getContext("2d") as CanvasRenderingContext2D;
     context.scale(scale, scale);
-    const fly = short ? 460 : 1100; // by then every speck has arrived
-    const settle = fly + (short ? 220 : 450); // the cloud keeps turning until then, easing to rest
+    const timing = short ? motion.app : motion.landing;
+    const fly = timing.fly; // by then every speck has arrived
+    const settle = fly + timing.settle; // the cloud keeps turning until then, easing to rest
     const keepEvery = small || short ? 2 : 1;
     const middleX = left + size / 2;
     const middleY = top + size / 2;
@@ -172,10 +180,13 @@ export function stardustIntro(config: { dots: string; arms: number; swirl: strin
     const settleTurn = short ? 0.3 : 0.6; // radians the whole cloud still turns while easing to rest
 
     const began = performance.now();
+    // Starts from rest without a jolt, is quickest a third of the way, then slows gently into place
+    const arrive = (s: number) => 1 - (1 - s) * (1 - s) * (1 - s) * (1 + 3 * s);
     const draw = (now: number) => {
       const elapsed = now - began;
       const resting = Math.min(1, elapsed / settle);
-      const whole = -TURN * settleTurn * (1 - resting) * (1 - resting);
+      const left = 1 - resting;
+      const whole = -TURN * settleTurn * left * left * left;
       swirlImage.style.transform = `rotate(${whole}rad)`;
       // Fade the last frame instead of clearing it: a faint, short trail behind the fastest specks
       context.globalAlpha = 1;
@@ -185,10 +196,10 @@ export function stardustIntro(config: { dots: string; arms: number; swirl: strin
       for (const dot of dots) {
         const s = Math.min(1, Math.max(0, (elapsed - dot.at) / dot.time));
         if (dot.star && s === 0) continue;
-        const inward = s * s * (3 - 2 * s); // speeds up, then slows and settles
+        const inward = arrive(s);
         const r = dot.r1 + (dot.r0 - dot.r1) * (1 - inward);
         const along = short ? 0 : CURL * Math.log((r - dot.r1 + dot.floor) / dot.floor);
-        const lead = short ? 1 - inward : (1 - s) * (1 - s); // the cloud's own turning at the start
+        const lead = short ? 1 - inward : (1 - inward) * (1 - inward); // the cloud's own turning
         const angle = dot.a1 + along - TURN * dot.spin * lead + whole;
         context.globalAlpha = dot.star ? 0.95 * s * s : 0.8 * (0.3 + 0.7 * s);
         context.fillRect(
@@ -209,34 +220,23 @@ export function stardustIntro(config: { dots: string; arms: number; swirl: strin
     frame = requestAnimationFrame(draw);
 
     // While it still turns, the dots soften into the solid logo; the centre star flares last.
-    later(fly - 60, () => {
-      canvas.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: short ? 220 : 380,
-        easing: "ease-in-out",
-        fill: "forwards",
-      });
-      logo.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: short ? 220 : 380,
-        easing: "ease-in-out",
-        fill: "forwards",
-      });
+    // The flare blooms quickly and fades slowly, still growing as it goes.
+    later(fly - timing.blend / 4, () => {
+      const blend = { duration: timing.blend, easing: motion.move, fill: "forwards" as const };
+      canvas.animate([{ opacity: 1 }, { opacity: 0 }], blend);
+      logo.animate([{ opacity: 0 }, { opacity: 1 }], blend);
       flare.animate(
         [
-          { opacity: 0, transform: "scale(0.3)" },
-          { opacity: 1, transform: "scale(1)", offset: 0.4 },
-          { opacity: 0, transform: "scale(1.5)" },
+          { opacity: 0, transform: "scale(0.3)", easing: motion.enter },
+          { opacity: 1, transform: "scale(1)", offset: 0.35, easing: motion.move },
+          { opacity: 0, transform: "scale(1.6)" },
         ],
-        {
-          duration: short ? 300 : 560,
-          delay: short ? 60 : 120,
-          easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
-          fill: "forwards",
-        },
+        { duration: timing.flare, delay: timing.flareDelay, fill: "forwards" },
       );
     });
 
     if (short) {
-      later(fly + 160, () => fadeOut(250));
+      later(fly + motion.app.fadeAfter, () => fadeOut(motion.app.fade));
       return;
     }
 
@@ -260,31 +260,31 @@ export function stardustIntro(config: { dots: string; arms: number; swirl: strin
           return turn ? Math.atan2(turn.b, turn.a) : 0;
         };
         const from = angleOf(swirlImage);
-        const to = angleOf(target?.querySelector(".swirl") ?? null) + (560 / 160000) * 2 * Math.PI;
+        const glideTime = motion.landing.glide;
+        const to =
+          angleOf(target?.querySelector(".swirl") ?? null) +
+          (glideTime / motion.swirlTurn) * 2 * Math.PI;
+        const glide = { duration: glideTime, easing: motion.move, fill: "forwards" as const };
         swirlImage.classList.remove("turning");
         swirlImage.animate(
           [{ transform: `rotate(${from}rad)` }, { transform: `rotate(${to}rad)` }],
-          {
-            duration: 560,
-            easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
-            fill: "forwards",
-          },
+          glide,
         );
         logo.animate(
           [
             { transform: `translate(${left}px,${top}px) scale(1)` },
             { transform: `translate(${box.left}px,${box.top}px) scale(${box.width / size})` },
           ],
-          { duration: 560, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "forwards" },
+          glide,
         );
-        later(600, () => end(false));
+        later(glideTime + motion.landing.afterGlide, () => end(false));
       } else {
-        fadeOut(400);
+        fadeOut(motion.landing.fade);
       }
     };
     const ready = () => document.readyState === "complete";
     later(settle + 20, function wait() {
-      if (ready() || performance.now() - began > 5000) handOver();
+      if (ready() || performance.now() - began > motion.loadWait) handOver();
       else later(100, wait);
     });
   }

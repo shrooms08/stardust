@@ -3,6 +3,7 @@ import { CODE_URL, CONTRACT_URL, SHOPS } from "@/lib/config";
 import { formatMoney, roundUpOf } from "@/lib/money";
 import { Dust } from "./dust";
 import { StillRoll } from "./figure";
+import { PhoneTotal } from "./phone-total";
 import { Icon, type IconName } from "./icon";
 import { CreateWalletButton, EntryButtons } from "./landing-actions";
 import { StarLayer } from "./star-layer";
@@ -204,7 +205,7 @@ function PhonePreview() {
           <div className="hero-gap" />
           <SavingsHero
             stage={2}
-            total={<StillRoll value={SAMPLE_TOTAL} />}
+            total={<PhoneTotal value={SAMPLE_TOTAL} />}
             empty={false}
             roundUps={SAMPLE.length}
             currentValue={SAMPLE_TOTAL + 2n}

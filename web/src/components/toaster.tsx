@@ -1,14 +1,13 @@
 "use client";
 
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useState } from "react";
+import { MS, REDUCED, TOAST_MS, TRANSITION } from "@/lib/motion";
 import { Icon } from "./icon";
 
 export type ToastKind = "ok" | "saved" | "error";
 type Toast = { id: number; kind: ToastKind; text: string };
-
-const SHOWN_MS = 4000;
 
 const ToastContext = createContext<(kind: ToastKind, text: string) => void>(() => undefined);
 
@@ -21,13 +20,14 @@ export const useToast = () => useContext(ToastContext);
  */
 export function Toaster({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null);
+  const reduced = useReducedMotion();
   const show = useCallback((kind: ToastKind, text: string) => {
     setToast((last) => ({ id: (last?.id ?? 0) + 1, kind, text }));
   }, []);
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), SHOWN_MS);
+    const timer = setTimeout(() => setToast(null), TOAST_MS);
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -41,7 +41,12 @@ export function Toaster({ children }: { children: ReactNode }) {
               className={`toast ${toast.kind === "error" ? "err" : ""} ${toast.kind === "saved" ? "pglow" : ""}`}
               initial={{ y: -16, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: -16, opacity: 0, transition: { duration: 0.18 } }}
+              transition={reduced ? REDUCED.base : TRANSITION.enter(MS.small)}
+              exit={{
+                y: -16,
+                opacity: 0,
+                transition: reduced ? REDUCED.exit : TRANSITION.exit(MS.smallExit),
+              }}
             >
               {toast.kind === "error" ? (
                 <Icon name="warning" size={18} />

@@ -26,6 +26,7 @@ export function PaySheet({ payment, chosen }: { payment: Payment; chosen: string
       label={current.step === "choose" ? "Payment" : `Pay ${current.payee.name}`}
       onClose={paying ? null : payment.startOver}
       layoutId={`card-${chosen}`}
+      size={`${current.step} ${paying && (current.approved || finishing) ? "bar" : ""}`}
       passkey={paying && !current.approved && !finishing ? "on-top" : null}
     >
       {(current.step === "confirm" || paying) && (
@@ -33,7 +34,15 @@ export function PaySheet({ payment, chosen }: { payment: Payment; chosen: string
           <PayeeHead payee={current.payee} />
           <Preview preview={current.preview} />
           {paying && (current.approved || finishing) ? (
-            <ProgressBar complete={finishing} />
+            <ProgressBar
+              complete={finishing}
+              from={
+                <>
+                  <Icon name="fingerprint" />
+                  Pay with passkey
+                </>
+              }
+            />
           ) : (
             <button
               className="btn block first"

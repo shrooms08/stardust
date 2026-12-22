@@ -26,9 +26,22 @@
     transform: translate(var(--dx), var(--dy));
   }
 }
-@keyframes draw {
+/* The tick draws itself: a cover the badge's colour slides off it from the left */
+@keyframes tick-draw {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes morph-out {
+  to {
+    opacity: 0;
+  }
+}
+/* A result's buttons step forward once the result has been seen. They work all along. */
+@keyframes come-forward {
   from {
-    stroke-dashoffset: 30;
+    opacity: 0.5;
+    transform: translateY(6px);
   }
 }
 @keyframes glow-once {
@@ -38,6 +51,12 @@
   }
   45% {
     opacity: 1;
+    transform: scale(1.15, 1.8);
+  }
+}
+/* The same glow, swelling once from where it rests */
+@keyframes glow-swell {
+  45% {
     transform: scale(1.15, 1.8);
   }
 }
@@ -72,9 +91,17 @@
   }
 }
 @keyframes flare {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
   40% {
     opacity: 1;
     transform: scale(1.7);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
   }
 }
 @keyframes progress-start {
@@ -92,40 +119,56 @@
 }
 
 .star .swirl {
-  animation: spin 160s linear infinite;
+  animation: spin var(--loop-swirl) linear infinite;
 }
 .star .orbit {
-  animation: spin 48s linear infinite;
+  animation: spin var(--loop-orbit) linear infinite;
 }
 .dust i {
-  animation: twinkle var(--t) ease-in-out var(--delay) infinite;
+  animation: twinkle var(--t) var(--ease-move) var(--delay) infinite;
 }
 .paused:not(.sl),
-.paused :not(.sl, .stage .swirl, .stage .strip) {
+.paused :not(.sl, .stage .swirl) {
   animation-play-state: paused !important;
 }
 .sk,
 .fingerprint span {
-  animation: pulse 1.4s ease-in-out infinite;
+  animation: pulse var(--loop-pulse) var(--ease-move) infinite;
 }
 .fingerprint span {
-  animation-duration: 2s;
+  animation-duration: var(--loop-breathe);
 }
 .act.busy b {
-  animation: pulse 1s ease-in-out infinite;
+  animation: pulse var(--loop-busy) var(--ease-move) infinite;
 }
 .appear {
-  animation: appear 200ms ease-out;
+  animation: appear var(--t-small) var(--ease-enter);
 }
-.badge path {
-  stroke-dasharray: 30;
-  animation: draw 450ms var(--ease-out);
+/* A result: the tick draws, a pause, then "Saved" glows, another pause, then the buttons come forward */
+.badge {
+  position: relative;
+}
+.badge::after {
+  content: "";
+  position: absolute;
+  inset: 30%;
+  background: inherit;
+  transform-origin: 100% 50%;
+  animation: tick-draw var(--t-tick) var(--ease-enter) forwards;
 }
 .saved-pill {
-  animation: pop-once 700ms 150ms var(--ease-out);
+  --burst-at: calc(var(--t-tick) + var(--t-hold));
+  animation: pop-once var(--t-pulse) var(--ease-move) var(--burst-at) backwards;
 }
 .saved-pill::after {
-  animation: glow-once 900ms 150ms var(--ease-out) backwards;
+  animation: glow-once var(--t-pulse) var(--ease-move) var(--burst-at) backwards;
+}
+.sheet-body.result > :is(.btn, .tx) {
+  animation: come-forward var(--t-medium) var(--ease-enter) calc(var(--t-tick) + var(--t-hold))
+    backwards;
+}
+.sheet-body.result:has(.saved-pill) > :is(.btn, .tx) {
+  animation-delay: calc(var(--t-tick) + var(--t-hold) * 2 + var(--t-pulse));
 }
 .burst {
   position: absolute;
@@ -137,7 +180,8 @@
 }
 .burst i {
   position: absolute;
-  animation: orbit-in 800ms var(--wait) cubic-bezier(0.4, 0, 0.7, 1) both;
+  --wait: calc(var(--burst-at, 0s) + var(--i) * var(--stagger-speck));
+  animation: orbit-in var(--t-burst-specks) var(--ease-move) var(--wait) both;
 }
 .burst i::before {
   content: "";
@@ -147,7 +191,7 @@
   margin: -2.5px;
   border-radius: 50%;
   background: var(--tint, #fff);
-  animation: fall-in 800ms var(--wait) cubic-bezier(0.4, 0, 0.7, 1) both;
+  animation: fall-in var(--t-burst-specks) var(--ease-move) var(--wait) both;
 }
 .burst b {
   position: absolute;
@@ -157,24 +201,39 @@
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 65%);
   opacity: 0;
-  animation: flare 420ms 760ms ease-out;
+  animation: flare var(--t-burst-flare) var(--ease-move) var(--t-burst-flare-at) both;
+}
+/* The button turns into its progress bar: its face fades away over the bar, which has started to fill.
+   The fill then creeps on, ever slower, until the network confirms. */
+.btn.track .was {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: #fff;
+  pointer-events: none;
+  animation: morph-out var(--t-morph) var(--ease-move) forwards;
 }
 .btn.track .fill {
   animation:
-    progress-start 1200ms var(--ease-out) forwards,
-    progress-wait 25s 1200ms linear forwards;
+    progress-start var(--t-progress) var(--ease-enter) forwards,
+    progress-wait var(--t-progress-wait) var(--ease-move) var(--t-progress) forwards;
 }
 .btn.track.complete .fill {
   animation: none;
   transform: translateX(0);
-  transition: transform 240ms var(--ease-out);
+  transition: transform var(--t-small) var(--ease-enter);
 }
 .btn.hold .fill {
-  transition: transform 200ms var(--ease-out);
+  transition: transform var(--t-small-exit) var(--ease-enter);
 }
 .btn.hold.holding .fill {
   transform: translateX(0);
-  transition: transform 1200ms linear;
+  transition: transform var(--t-press-hold) var(--ease-move);
 }
 .btn.hold.held .fill {
   transform: translateX(0);
@@ -193,10 +252,48 @@ html {
   .sk,
   .fingerprint span,
   .act.busy b,
-  .badge path,
   .saved-pill,
-  .saved-pill::after {
+  .saved-pill::after,
+  .sheet-body.result > :is(.btn, .tx) {
     animation: none;
+  }
+  .badge::after,
+  .btn.track .was {
+    display: none;
+  }
+  .appear {
+    animation-duration: var(--reduced-appear);
+    animation-timing-function: var(--reduced-plain);
+  }
+  .star img {
+    transition: opacity var(--reduced-star) var(--reduced-ease);
+  }
+  .star .core,
+  .star .halo {
+    transition:
+      opacity var(--reduced-star) var(--reduced-ease),
+      transform var(--reduced-star) var(--reduced-curve);
+  }
+  .nav a,
+  .seg button {
+    transition: color var(--reduced-press) var(--reduced-ease) var(--reduced-colour-wait);
+  }
+  .btn.track .fill {
+    animation:
+      progress-start var(--reduced-progress) var(--reduced-curve) forwards,
+      progress-wait var(--reduced-progress-wait) linear var(--reduced-progress) forwards;
+  }
+  .btn.track.complete .fill {
+    transition: transform var(--reduced-fill) var(--reduced-curve);
+  }
+  .btn.hold .fill {
+    transition: transform var(--reduced-hold-back) var(--reduced-curve);
+  }
+  .btn.hold.holding .fill {
+    transition: transform var(--reduced-hold) linear;
+  }
+  .btn.hold.held .fill {
+    transition: none;
   }
   .burst {
     display: none;
@@ -206,7 +303,10 @@ html {
     animation: none;
     opacity: calc(var(--o) * 0.6);
   }
-  .roll .strip {
+  .roll .strip,
+  .rollset,
+  .rollset .r-show,
+  .rollset .r-hide {
     transition: none;
   }
   .col {
@@ -217,7 +317,7 @@ html {
   .act b,
   .shop,
   .press {
-    transition: opacity var(--fast);
+    transition: opacity var(--reduced-press);
   }
   .btn:active:not(:disabled),
   .rnd:active,
@@ -231,7 +331,8 @@ html {
 
 /* ---------------------------------------------------------------------------------------------------
    The landing page. Nothing here reaches the signed-in app: every rule is under .lp or .lmenu.
-   Entrances ease out with --ease-out and last 250 to 700 ms; pops and the magnetic button use --spring.
+   Entrances use --ease-enter at the large size, one --stagger-items apart; scroll-linked effects ease
+   in and out of each stretch with --ease-move; the step icons pop with --ease-pop.
    1. The opening plays once from the first paint, with no script, and never blocks a click.
    2. Scroll effects follow the page's own scrolling, which nothing here slows or smooths. Browsers
       with scroll-driven animations run them by themselves; elsewhere components/landing-motion.tsx
@@ -336,22 +437,12 @@ html {
     transform: rotate(140deg);
   }
 }
-@keyframes lm-phone-roll {
-  0%,
-  24% {
-    transform: translateY(0);
-  }
-  37%,
-  100% {
-    transform: translateY(calc(var(--digit) * -1em));
-  }
-}
-/* Text darkens from pale to full contrast as it scrolls into reading position */
+/* Text darkens from pale to full contrast as it scrolls up to reading position, about mid-screen */
 @keyframes lm-ink {
   0% {
     opacity: 0.55;
   }
-  40%,
+  50%,
   100% {
     opacity: 1;
   }
@@ -363,33 +454,33 @@ html {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* 1. The opening: menu, logo, headline line by line, then the rest, about 70 ms apart */
+  /* 1. The opening: menu, logo, headline line by line, then the rest, one stagger apart */
   /* While the opening sequence plays (lib/intro.ts) the hero rests; it continues from the sequence */
   html:not([data-intro="landing"]) .lmenu {
-    animation: lm-drop 500ms var(--ease-out) 60ms backwards;
+    animation: lm-drop var(--t-large) var(--ease-enter) backwards;
   }
   html:not([data-intro="landing"]) .lpill {
-    animation: lm-pill 600ms var(--ease-out) backwards;
+    animation: lm-pill var(--t-large) var(--ease-enter) backwards;
   }
   html:not([data-intro="landing"]) .lpill .sheen::before {
-    animation: lm-sheen 900ms var(--ease-out) 300ms backwards;
+    animation: lm-sheen var(--t-large) var(--ease-move) calc(var(--stagger-items) * 3) backwards;
   }
   html:not([data-intro="landing"]) .tag .w > span {
-    animation: lm-mask var(--enter) var(--ease-out) calc(140ms + var(--l, 0) * var(--stagger))
-      backwards;
+    animation: lm-mask var(--t-large) var(--ease-enter)
+      calc((var(--l, 0) + 1) * var(--stagger-items)) backwards;
   }
   html:not([data-intro="landing"]) :is(.lhero .sub, .lhero .cta, .lhero .fine) {
-    animation: lm-rise var(--enter) var(--ease-out) backwards;
+    animation: lm-rise var(--t-large) var(--ease-enter) backwards;
     --rise: 14px;
   }
   .lhero .sub {
-    animation-delay: calc(140ms + var(--lines, 2) * var(--stagger));
+    animation-delay: calc((var(--lines, 2) + 1) * var(--stagger-items));
   }
   .lhero .cta {
-    animation-delay: calc(140ms + (var(--lines, 2) + 1) * var(--stagger));
+    animation-delay: calc((var(--lines, 2) + 2) * var(--stagger-items));
   }
   .lhero .fine {
-    animation-delay: calc(140ms + (var(--lines, 2) + 2) * var(--stagger));
+    animation-delay: calc((var(--lines, 2) + 3) * var(--stagger-items));
   }
 
   /* 2. Scroll-linked: the phone and the hero sinking away. The stardust is components/star-layer.tsx. */
@@ -416,32 +507,40 @@ html {
     animation-name: lm-phone-swirl;
     animation-duration: 0s; /* still, until the page's scrolling drives it */
   }
-  .lp .stage .roll .strip {
-    animation-name: lm-phone-roll;
-  }
   .lp .ink.sl {
     animation-name: lm-ink;
   }
   .lp .arms {
-    animation: spin 360s linear infinite;
+    animation: spin var(--loop-arms) linear infinite;
   }
   .story .spay {
-    animation: lm-rise 420ms var(--ease-out) backwards;
+    animation: lm-rise var(--t-large) var(--ease-enter) backwards;
     --rise: 10px;
   }
-  .story .big.pulse::after {
-    animation: glow-once 900ms var(--ease-out);
+  .story .spay.out {
+    opacity: 0;
+    transform: translateY(-6px);
+    transition:
+      opacity var(--t-small-exit) var(--ease-exit),
+      transform var(--t-small-exit) var(--ease-exit);
   }
+  .story .big.pulse::after {
+    animation: glow-swell var(--t-pulse) var(--ease-move);
+  }
+  /* Each stretch of a scroll-linked effect eases in and out, so nothing starts or stops abruptly; the
+     phone's swirl turns evenly with the scrolling. */
   @supports (animation-timeline: view()) {
     .lp .sl,
-    .lp .stage .swirl,
-    .lp .stage .roll .strip {
+    .lp .stage .swirl {
       animation-duration: auto;
-      animation-timing-function: linear;
+      animation-timing-function: var(--ease-move);
       animation-fill-mode: both;
       animation-iteration-count: 1;
       animation-delay: 0s;
       animation-timeline: --phone;
+    }
+    .lp .stage .swirl {
+      animation-timing-function: linear;
     }
     .lp .lhero.sl {
       animation-timeline: --sec;
@@ -454,22 +553,23 @@ html {
     }
   }
   .lp.lm-sl .sl,
-  .lp.lm-sl .stage .swirl,
-  .lp.lm-sl .stage .roll .strip {
-    animation-duration: 1s;
-    animation-timing-function: linear;
+  .lp.lm-sl .stage .swirl {
+    animation-duration: var(--t-scroll);
+    animation-timing-function: var(--ease-move);
     animation-fill-mode: both;
     animation-iteration-count: 1;
     animation-play-state: paused;
-    animation-delay: calc(var(--p, 0) * -1s);
+    animation-delay: calc(var(--p, 0) * -1 * var(--t-scroll));
+  }
+  .lp.lm-sl .stage .swirl {
+    animation-timing-function: linear;
   }
   .lp.lm-sl .lhero.sl {
-    animation-delay: calc(var(--px, 0) * -1s);
+    animation-delay: calc(var(--px, 0) * -1 * var(--t-scroll));
   }
-  /* The phone's total ticks from digit to digit, so a page stopped mid-scroll shows whole digits. It
-     rests on 0.00 until the phone arrives and reaches 1.35 as the phone reaches full size. */
-  .lp .stage .roll .strip.strip {
-    animation-timing-function: steps(var(--digit), jump-end);
+  /* The phone's total (components/phone-total.tsx) steps with the scrolling and crossfades each step */
+  .lp .live .xroll > span {
+    transition: opacity var(--t-micro) var(--ease-move);
   }
 
   /* 3. Entrances. `.seen` marks what was already on screen when the script ran. */
@@ -477,7 +577,8 @@ html {
     transform: translateY(120%);
   }
   .lp.lm h2.in .w > span {
-    animation: lm-mask var(--enter) var(--ease-out) calc(var(--l, 0) * var(--stagger)) backwards;
+    animation: lm-mask var(--t-large) var(--ease-enter) calc(var(--l, 0) * var(--stagger-items))
+      backwards;
   }
   .lp.lm :is(.g3, .links):not(.in, .seen) > :not(.thread),
   .lp.lm .rcpt:not(.in, .seen) :is(.rrow, .rtot),
@@ -485,57 +586,64 @@ html {
     opacity: 0;
   }
   .lp.lm .g3.in > .card {
-    animation: lm-rise var(--enter) var(--ease-out) calc(var(--i) * 110ms) backwards;
+    animation: lm-rise var(--t-large) var(--ease-enter) calc(var(--i) * var(--stagger-items))
+      backwards;
     --rise: 28px;
   }
   .lp.lm .steps:not(.in, .seen) .thread {
     transform: scaleX(0);
   }
   .lp.lm .steps.in .thread {
-    animation: lm-draw var(--enter) var(--ease-out) 700ms backwards;
+    animation: lm-draw var(--t-large) var(--ease-move)
+      calc(var(--t-small) + var(--stagger-items) * 3) backwards;
   }
   .lp.lm .steps.in .step {
-    animation: lm-pop 520ms var(--spring) calc(var(--i) * 110ms + 420ms) backwards;
+    animation: lm-pop var(--t-medium) var(--ease-pop)
+      calc(var(--i) * var(--stagger-items) + var(--t-small)) backwards;
   }
   .lp.lm .rcpt.in .rrow {
-    animation: lm-rise 500ms var(--ease-out) calc(var(--i) * 160ms) backwards;
+    animation: lm-rise var(--t-large) var(--ease-enter) calc(var(--i) * var(--stagger-items) * 1.5)
+      backwards;
     --rise: 12px;
   }
   .lp.lm .rcpt.in .ptext {
-    animation: lm-fade 500ms var(--ease-out) calc(var(--i) * 160ms + 260ms) backwards;
+    animation: lm-fade var(--t-large) var(--ease-enter)
+      calc(var(--i) * var(--stagger-items) * 1.5 + var(--t-micro)) backwards;
   }
   .lp.lm .rcpt.in .rtot {
-    animation: lm-fade 400ms var(--ease-out) 480ms backwards;
+    animation: lm-fade var(--t-large) var(--ease-enter) calc(var(--stagger-items) * 4) backwards;
   }
   .lp.lm .rcpt.in .rtot .strip {
-    animation: lm-roll 700ms steps(var(--digit), jump-end) calc(560ms + var(--k, 0) * 90ms)
-      backwards;
+    animation: lm-roll var(--t-roll) var(--ease-move)
+      calc(var(--stagger-items) * 5 + var(--place) * var(--stagger-roll)) backwards;
   }
   .lp.lm .rcpt.in .rtot .pglow::after {
-    animation: glow-once 900ms var(--ease-out) 1250ms backwards;
+    animation: glow-once var(--t-pulse) var(--ease-move)
+      calc(var(--stagger-items) * 5 + var(--t-roll) + var(--t-hold)) backwards;
   }
   .lp.lm .links.in > .btn {
-    animation: lm-rise 500ms var(--ease-out) calc(var(--i, 0) * var(--stagger)) backwards;
+    animation: lm-rise var(--t-large) var(--ease-enter) calc(var(--i, 0) * var(--stagger-items))
+      backwards;
     --rise: 12px;
   }
   .lp.lm .links.in > .btn + .btn {
     --i: 1;
   }
   .lp.lm .foot.in {
-    animation: lm-fade 700ms var(--ease-out) backwards;
+    animation: lm-fade var(--t-large) var(--ease-enter) backwards;
   }
 
   /* The menu tightens into dark glass once the page has scrolled, and loosens again at the top */
   .lmenu .menu {
-    transition: transform 450ms var(--ease-out);
+    transition: transform var(--t-medium) var(--ease-move);
   }
   .menu::before,
   .menu::after {
-    transition: opacity 450ms var(--ease-out);
+    transition: opacity var(--t-medium) var(--ease-move);
   }
   .menu nav a::after,
   .foot nav a::after {
-    transition: transform 300ms var(--ease-out);
+    transition: transform var(--t-micro) var(--ease-enter);
   }
 }
 
@@ -560,22 +668,20 @@ html {
   }
 }
 
-/* With a mouse or trackpad: buttons lift and press, and the main one leans toward the pointer
-   (components/landing-motion.tsx sets --mx and --my). */
+/* With a mouse or trackpad: buttons lift and press, and the main one leans toward the pointer, a
+   little behind it (components/landing-motion.tsx eases --mx and --my). */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   :is(.lp, .lmenu) .btn {
     transition:
-      transform 220ms var(--ease-out),
-      translate 600ms var(--spring),
-      opacity var(--fast),
-      background-color var(--fast);
+      transform var(--t-micro) var(--ease-enter),
+      opacity var(--t-micro) var(--ease-enter),
+      background-color var(--t-micro) var(--ease-enter);
   }
   :is(.lp, .lmenu) .btn:hover:not(:disabled) {
     transform: translateY(-2px);
   }
   :is(.lp, .lmenu) .btn:active:not(:disabled) {
     transform: scale(0.97);
-    transition-duration: 80ms, 600ms, var(--fast), var(--fast);
   }
   .lp .cta .btn.w {
     translate: var(--mx, 0px) var(--my, 0px);
@@ -589,17 +695,17 @@ html {
   .lhero .sub,
   .lhero .cta,
   .lhero .fine {
-    animation: lm-fade 400ms ease-out backwards;
+    animation: lm-fade var(--reduced-fade) var(--reduced-plain) backwards;
   }
   .lp.lm [data-rv]:not(.in, .seen) {
     opacity: 0;
   }
   .lp.lm [data-rv].in {
-    animation: lm-fade 500ms ease-out backwards;
+    animation: lm-fade var(--reduced-reveal) var(--reduced-plain) backwards;
   }
   .menu::before,
   .menu::after {
-    transition: opacity var(--base);
+    transition: opacity var(--reduced-menu) var(--reduced-ease);
   }
   .lmenu.scrolled .menu {
     transform: none;
@@ -608,7 +714,7 @@ html {
 
 /* ---------------------------------------------------------------------------------------------------
    The opening sequence (lib/intro.ts). The script moves its parts with the Web Animations API; these
-   rules place them. The safety fade takes it away after 7 s whatever happens to the script.
+   rules place them. The safety fade takes it away after --t-safety-wait whatever happens to the script.
    --------------------------------------------------------------------------------------------------- */
 /* Until the opening's script has drawn its dark screen, a dark cover hides the page's first paint. It
    fades away by itself, so a page whose scripts do not run still appears after a moment. */
@@ -625,7 +731,7 @@ body:has(#intro-script)::before {
   z-index: 99;
   background: #070709;
   pointer-events: none;
-  animation: intro-gap 200ms 250ms forwards;
+  animation: intro-gap var(--t-cover) var(--ease-exit) var(--t-cover-wait) forwards;
 }
 @keyframes intro-safety {
   to {
@@ -637,7 +743,7 @@ body:has(#intro-script)::before {
   position: fixed;
   inset: 0;
   z-index: 100;
-  animation: intro-safety 300ms 7s forwards;
+  animation: intro-safety var(--t-safety) var(--ease-exit) var(--t-safety-wait) forwards;
 }
 .intro::before {
   content: "";
@@ -650,7 +756,7 @@ body:has(#intro-script)::before {
 }
 .intro.open::before {
   opacity: 0;
-  transition: opacity 520ms var(--ease-out);
+  transition: opacity var(--t-dissolve) var(--ease-move);
 }
 .intro canvas {
   position: absolute;
@@ -673,7 +779,7 @@ body:has(#intro-script)::before {
 }
 /* After the dust settles, the swirl keeps the logo's own slow turn (as .star .swirl) */
 .intro-logo img.turning {
-  animation: spin 160s linear infinite;
+  animation: spin var(--loop-swirl) linear infinite;
 }
 /* The centre star's flare: the prismatic ring, soft at the edge */
 .intro-logo i {
@@ -701,7 +807,7 @@ body:has(#intro-script)::before {
 }
 .intro.open .intro-count {
   opacity: 0;
-  transition: opacity 200ms;
+  transition: opacity var(--t-micro) var(--ease-exit);
 }
 /* The pill's own logo waits under the gliding one */
 html[data-glide] .lpill .star {

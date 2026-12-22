@@ -1,8 +1,9 @@
 "use client";
 
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { MS, REDUCED, TRANSITION } from "@/lib/motion";
 import { Icon } from "./icon";
 
 type SheetProps = {
@@ -13,6 +14,8 @@ type SheetProps = {
   layoutId?: string;
   /** The passkey moment: shown on top of the sheet, or by only darkening the page behind it. */
   passkey?: "on-top" | "behind" | null;
+  /** Changes whenever the sheet's content may change size, so the sheet then eases to its new size. */
+  size: string;
   children: ReactNode;
 };
 
@@ -22,11 +25,18 @@ export function Sheet({ open, ...props }: SheetProps & { open: boolean }) {
 }
 
 /** A native modal dialog: it traps focus, closes with Escape and makes the page behind inert. */
-function SheetLayer({ label, onClose, layoutId, passkey = null, children }: SheetProps) {
+function SheetLayer({ label, onClose, layoutId, passkey = null, size, children }: SheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
+  // The sheet and the dim behind it arrive together and leave together
+  const reduced = useReducedMotion();
+  const arrive = reduced ? REDUCED.sheet : TRANSITION.enter(MS.medium);
+  const leave = reduced ? REDUCED.exit : TRANSITION.exit(MS.mediumExit);
+  const fadeIn = reduced ? REDUCED.base : TRANSITION.enter(MS.small);
+  const fadeOut = reduced ? REDUCED.exit : TRANSITION.exit(MS.smallExit);
 
-  useEffect(() => {
+  // Opened before the first paint, so the sheet is measured where it will sit
+  useLayoutEffect(() => {
     const element = dialog.current;
     element?.showModal();
     // Start on the sheet itself, so no button lights up as if it had been chosen.
@@ -52,22 +62,33 @@ function SheetLayer({ label, onClose, layoutId, passkey = null, children }: Shee
         className="dim"
         initial={{ opacity: 0 }}
         animate={{ opacity: passkey === "behind" ? 0.84 : 0.56 }}
-        exit={{ opacity: 0, transition: { duration: 0.18 } }}
+        transition={reduced ? REDUCED.base : arrive}
+        exit={{ opacity: 0, transition: leave }}
         onClick={() => onClose?.()}
       />
+      {/* The rise in and out is on a layer of its own: on the sheet it would fight the measuring that
+          lets the sheet change size between steps and grow out of a card. */}
       <m.div
-        ref={sheet}
-        tabIndex={-1}
-        className="sheet"
-        layoutId={layoutId}
-        layout
-        style={{ borderRadius: 32 }}
+        className="sheet-rise"
         initial={layoutId ? false : { y: 48, opacity: 0 }}
         animate={{ y: 0, opacity: passkey === "on-top" ? 0.5 : 1 }}
-        exit={layoutId ? { opacity: 0 } : { y: 48, opacity: 0, transition: { duration: 0.18 } }}
-        transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
+        exit={layoutId ? undefined : { y: 48, opacity: 0, transition: leave }}
+        transition={arrive}
       >
-        {children}
+        <m.div
+          ref={sheet}
+          tabIndex={-1}
+          className="sheet"
+          layoutId={layoutId}
+          layout
+          // Measured only when the content changes, not on every render, so nothing nudges it mid-rise
+          layoutDependency={size}
+          style={{ borderRadius: 32 }}
+          exit={layoutId ? { opacity: 0, transition: reduced ? REDUCED.sheet : leave } : undefined}
+          transition={arrive}
+        >
+          {children}
+        </m.div>
       </m.div>
       <AnimatePresence>
         {passkey === "on-top" && (
@@ -77,7 +98,8 @@ function SheetLayer({ label, onClose, layoutId, passkey = null, children }: Shee
             role="status"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.18 } }}
+            transition={fadeIn}
+            exit={{ opacity: 0, transition: fadeOut }}
           >
             <span>
               <Icon name="fingerprint" size={40} />
@@ -100,6 +122,7 @@ export function SheetStep({
   result?: boolean;
   children: ReactNode;
 }) {
+  const reduced = useReducedMotion();
   return (
     <m.div
       key={name}
@@ -107,7 +130,7 @@ export function SheetStep({
       className={`sheet-body ${result ? "result" : ""}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
+      transition={reduced ? REDUCED.step : TRANSITION.enter(MS.small)}
     >
       {children}
     </m.div>

@@ -18,7 +18,9 @@ unit and supplies the difference to a Blend v2 pool for the payer, plus a Next.j
   - `src/lib`: amounts, messages and calls to the network. `wallet.ts` is the only file that uses
     the passkey library. `intro.ts` is the opening sequence, run as an inline script
   - `src/lib/server`: server only. Fee accounts, test dollars, the relay policy, wallet lookup
-  - `src/styles`: CSS. Colours, sizes and timings are in `tokens.css`; animations in `motion.css`
+  - `src/styles`: CSS. Colours, sizes and timings are in `tokens.css`; animations in `motion.css`.
+    Every duration, curve, stagger and spring comes from `src/lib/motion.ts`, which `tokens.css`
+    repeats as custom properties (`src/lib/motion.test.ts` keeps them equal)
   - `scripts/setup-testnet.mjs`: creates and funds a testnet server account and writes `.env.local`
   - `scripts/example-pay.mjs`: the README's example of calling `pay` and `stats`
   - `scripts/headless-proof.mjs`: a payment from a smart account without a browser
@@ -53,6 +55,7 @@ changes, run `npm test`, `npm run lint`, `npm run typecheck` and `npm run build`
 - Amounts are `bigint` base units (7 decimals). Convert only to display them, with exactly two
   decimals; interest under a cent shows as "less than 0.01".
 - Animate only `transform` and `opacity`, give every animation a reduced-motion version, and keep the
-  landing page's effects out of the signed-in screens.
+  landing page's effects out of the signed-in screens. Take every duration and curve from the motion
+  tokens; time animations by the clock, never by counting frames.
 - Every error a user can meet needs a plain message in `src/lib/messages.ts`.
 - The visual design is fixed: change visuals only to fix a defect.

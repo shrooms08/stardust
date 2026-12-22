@@ -261,7 +261,7 @@ Events:
 | `web/src/app` | The web app's screens, and its server routes in `api` |
 | `web/src/components`, `web/src/hooks` | What the screens are made of, and the state they use |
 | `web/src/lib` | Amounts, messages, calls to the network; `lib/server` is server only |
-| `web/src/styles` | The design: `tokens.css` for colours and sizes, `motion.css` for animation |
+| `web/src/styles` | The design: `tokens.css` for colours, sizes and motion timings, `motion.css` for animation |
 | `web/scripts` | Setup, the example above, and the generators for the font, logo dots and notices |
 | `design` | The design source and the logo artwork |
 | `.github/workflows/checks.yml` | The checks run on every push |
@@ -274,8 +274,9 @@ Events:
   signatures, partial and full withdrawals with interest, keeping Stardust savings apart from the
   user's own Blend supply, events, storage lifetimes, and a full withdrawal signed before interest
   moves the amount.
-- **Web app: 101 tests** in 15 files (`npm test`). They cover amount parsing and formatting, the
-  messages for every error, the activity list, recipients, star stages, rolling-digit styles, and on
+- **Web app: 156 tests** in 16 files (`npm test`). They cover amount parsing and formatting, the
+  messages for every error, the activity list, recipients, star stages, rolling digits, that every
+  animation takes its timing from one set of motion tokens, and on
   the server: which calls the fee relay accepts, origin checks, rate limits, the fee accounts, the
   daily count of test dollars, and recognising a transaction that failed because its simulation went
   out of date.

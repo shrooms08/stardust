@@ -1,9 +1,13 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { MS } from "@/lib/motion";
 
-/** Takes the place of a button while the network confirms. It never shows a finished bar early. */
-export function ProgressBar({ complete }: { complete: boolean }) {
+/**
+ * Takes the place of a button while the network confirms: the button's face (`from`) fades away over
+ * the bar, which has already started to fill. It never shows a finished bar early.
+ */
+export function ProgressBar({ complete, from }: { complete: boolean; from?: ReactNode }) {
   return (
     <>
       <div
@@ -12,13 +16,16 @@ export function ProgressBar({ complete }: { complete: boolean }) {
         aria-label="Confirming on Stellar"
       >
         <span className="fill" />
+        {from && (
+          <span className="was" aria-hidden="true">
+            {from}
+          </span>
+        )}
       </div>
       <p className="note center">Confirming on Stellar</p>
     </>
   );
 }
-
-const HOLD_MS = 1200;
 
 /** A button to press and hold, with a finger, a mouse, or the space or enter key. */
 export function HoldButton({
@@ -45,7 +52,7 @@ export function HoldButton({
       // lift first. Everywhere else the prompt opens at once.
       if (navigator.userActivation?.isActive === false) waitingForRelease.current = true;
       else onHeld();
-    }, HOLD_MS);
+    }, MS.pressHold);
   };
   const release = () => {
     clearTimeout(timer.current);

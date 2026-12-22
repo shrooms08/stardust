@@ -61,7 +61,10 @@ export function Logo({ size }: { size: number }) {
 
 const PRISM = ["#7fb2ff", "#86e3b0", "#f4e38a", "#ffa6d3"];
 
-/** The round-up moment: a few specks spiral in, then a short flare. Takes 1.2 seconds. */
+/**
+ * The round-up moment: a few specks spiral in, then a flare swells and fades slowly. Takes about 1.8
+ * seconds (styles/motion.css). Inside "Saved" on a result it waits for the tick first.
+ */
 export function Burst({ reach, colourful = false }: { reach: number; colourful?: boolean }) {
   return (
     <span className="burst" aria-hidden="true">
@@ -72,7 +75,7 @@ export function Burst({ reach, colourful = false }: { reach: number; colourful?:
             {
               "--from": `${index * 51}deg`,
               "--far": `${Math.round(reach * (0.8 + (index % 3) * 0.15))}px`,
-              "--wait": `${index * 25}ms`,
+              "--i": index,
               "--tint": colourful ? PRISM[index % PRISM.length] : undefined,
             } as React.CSSProperties
           }

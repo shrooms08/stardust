@@ -64,7 +64,7 @@ export function ProfileMenu({ address }: { address: string }) {
           </button>
         </div>
       )}
-      <Sheet open={asking} label="Sign out" onClose={() => setAsking(false)}>
+      <Sheet open={asking} label="Sign out" size="ask" onClose={() => setAsking(false)}>
         <SheetStep name="ask">
           <h2>Sign out?</h2>
           <p className="note lg">

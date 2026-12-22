@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-
-const HOLD_MS = 260;
+import { FINISH_HOLD } from "@/lib/motion";
 
 /**
- * Keeps showing a "working" state for a moment after it ended, so a progress bar can run full before
- * the result appears. Returns the state to show, and whether it is in that last moment.
+ * Keeps showing a "working" state for a moment after it ended, so a progress bar can run full and
+ * hold there briefly before the result appears. Returns the state to show, and whether it is in that last moment.
  */
 export function useHeldState<T>(state: T, isWorking: (state: T) => boolean): [T, boolean] {
   const [shown, setShown] = useState(state);
@@ -15,7 +14,7 @@ export function useHeldState<T>(state: T, isWorking: (state: T) => boolean): [T,
 
   useEffect(() => {
     if (!finishing) return;
-    const timer = setTimeout(() => setShown(state), HOLD_MS);
+    const timer = setTimeout(() => setShown(state), FINISH_HOLD);
     return () => clearTimeout(timer);
   }, [finishing, state]);
 

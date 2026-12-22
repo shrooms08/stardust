@@ -13,7 +13,18 @@
   min-height: calc(100dvh - var(--bar));
   margin: 0 auto;
   padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
-  transition: transform var(--base) var(--ease-out);
+  transition: transform var(--t-small) var(--ease-move);
+}
+/* A still picture of the screen being left, fading away over the new one (components/handover.tsx) */
+.leaving-screen {
+  position: fixed;
+  pointer-events: none;
+}
+.leaving-screen *,
+.leaving-screen *::before,
+.leaving-screen *::after {
+  animation: none !important;
+  transition: none !important;
 }
 .col.making-room {
   transform: translateY(64px);
@@ -239,7 +250,7 @@
   font-weight: 500;
   color: var(--g1);
   text-decoration: none;
-  transition: color var(--fast) 60ms;
+  transition: color var(--t-micro) var(--ease-move) var(--t-colour-wait);
 }
 .nav a[aria-current="page"] {
   color: #fff;
@@ -372,7 +383,9 @@
   padding: 0;
   border: 0;
   background: none;
-  overflow: hidden;
+  /* Clips like hidden, but can never scroll: opening the dialog focuses the sheet, which would
+     otherwise scroll the layer while the sheet rises from below its edge */
+  overflow: clip;
   color: inherit;
 }
 .sheet-layer::backdrop {
@@ -383,7 +396,13 @@
   inset: 0;
   background: var(--ink);
 }
+.sheet-rise {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .sheet {
+  pointer-events: auto;
   position: absolute;
   left: 8px;
   right: 8px;
@@ -499,7 +518,7 @@
   font-size: 15px;
   font-weight: 600;
   color: var(--g1);
-  transition: color var(--fast) 60ms;
+  transition: color var(--t-micro) var(--ease-move) var(--t-colour-wait);
 }
 .seg button[aria-pressed="true"] {
   color: #fff;

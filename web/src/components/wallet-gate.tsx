@@ -6,6 +6,7 @@ import { AccountProvider } from "@/hooks/use-account";
 import { useWallet } from "@/hooks/use-wallet";
 import { rememberSignedIn } from "@/lib/opening-hint";
 import { Dust } from "./dust";
+import { PageChange } from "./handover";
 import { MotionRoot } from "./motion-root";
 import { Nav } from "./nav";
 import { HomeSkeleton, SavingsSkeleton } from "./skeletons";
@@ -41,7 +42,9 @@ export function WalletGate({ landing, children }: { landing: ReactNode; children
           <div className="app">
             <Dust on="pale" count={22} seed={5} />
             <Toaster>
-              <main>{children}</main>
+              <main>
+                <PageChange>{children}</PageChange>
+              </main>
             </Toaster>
             <Nav />
           </div>

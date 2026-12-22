@@ -3,27 +3,34 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SHOPS } from "@/lib/config";
 import { formatMoney, roundUpOf } from "@/lib/money";
+import { STORY } from "@/lib/motion";
 import type { StarStage } from "@/lib/star";
 import { RollingFigure } from "./figure";
 import { Icon, type IconName } from "./icon";
 import { Star } from "./star";
 
 const PAYMENTS = SHOPS.slice(0, 3);
-/** One payment takes STEP ms; after the third the total holds for HOLD ms, then it starts again. */
-const STEP = 3300;
-const HOLD = 2600;
+/**
+ * One payment takes STEP ms: the card comes in, a pause, "saved" appears, the dust travels along the
+ * path, the star brightens and the total rolls, a pause. After the third the total holds for HOLD ms,
+ * then it starts again. The timings are in lib/motion.ts.
+ */
+const {
+  step: STEP,
+  hold: HOLD,
+  roundUpAt: ROUND_UP_AT,
+  launchAt: LAUNCH_AT,
+  travel: TRAVEL,
+} = STORY;
 const CYCLE = STEP * PAYMENTS.length + HOLD;
-/** Within a payment: the round-up shows, specks leave the card, they reach the star. */
-const ROUND_UP_AT = 600;
-const LAUNCH_AT = 1100;
-const TRAVEL = 900;
 const SPECKS = 14;
-const ARRIVE_AT = LAUNCH_AT + TRAVEL + 250;
+const ARRIVE_AT = LAUNCH_AT + TRAVEL + STORY.arriveAfter;
 const PRISM = ["#7fb2ff", "#86e3b0", "#f4e38a", "#ffa6d3", "#ffffff"];
 
 type Scene = {
   payment: number;
   roundUp: boolean;
+  leaving: boolean;
   stage: StarStage;
   total: bigint;
   flare: number;
@@ -36,9 +43,12 @@ function sceneAt(clock: number, flareBase: number): Scene {
   const within = clock - payment * STEP;
   const holding = clock >= STEP * PAYMENTS.length;
   const arrived = holding || within >= ARRIVE_AT ? payment + 1 : payment;
+  // The card fades out before the next one comes in, and the last one before the story starts again
+  const leaving = holding ? clock >= CYCLE - STORY.leave : within >= STEP - STORY.leave;
   return {
     payment,
     roundUp: holding || within >= ROUND_UP_AT,
+    leaving,
     stage: arrived as StarStage,
     total: PAYMENTS.slice(0, arrived).reduce((sum, shop) => sum + roundUpOf(shop.price), 0n),
     flare: arrived ? flareBase + arrived : 0,
@@ -137,7 +147,7 @@ function StoryLoop() {
       const within = clock - next.payment * STEP;
       if (clock < STEP * PAYMENTS.length) {
         for (let i = 0; i < SPECKS; i++) {
-          const t = (within - LAUNCH_AT - i * 26) / TRAVEL;
+          const t = (within - LAUNCH_AT - i * STORY.speckGap) / TRAVEL;
           if (t <= 0 || t >= 1) continue;
           const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
           const [x, y] = at(eased);
@@ -193,7 +203,7 @@ function StoryLoop() {
             <i key={each.id} className={index <= scene.payment ? "on" : undefined} />
           ))}
         </div>
-        <div className="spay" key={scene.payment}>
+        <div className={`spay${scene.leaving ? " out" : ""}`} key={scene.payment}>
           <span className="ic">
             <Icon name={shop.id as IconName} />
           </span>
@@ -203,7 +213,7 @@ function StoryLoop() {
           </span>
           <b>{formatMoney(shop.price)}</b>
         </div>
-        <div className={`sround${scene.roundUp ? " on" : ""}`}>
+        <div className={`sround${scene.roundUp && !scene.leaving ? " on" : ""}`}>
           <span>Rounded up to {formatMoney(shop.price + saved)}</span>
           <span className="ptext">saved {formatMoney(saved)}</span>
         </div>

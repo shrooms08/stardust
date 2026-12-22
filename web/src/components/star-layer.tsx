@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { STARDUST, approach } from "@/lib/motion";
 
 /** Where text and controls sit, so the stardust stays out from behind them. */
 const KEEP_CLEAR =
@@ -59,7 +60,7 @@ function makeSpecks(small: boolean): Speck[] {
               ? 0.25 + random() * 0.15
               : 0.55 + random() * 0.25,
         alpha: kind === 0 ? 0.35 + random() * 0.45 : 0.5 + random() * 0.35,
-        twinkle: 0.4 + random() * 1.4,
+        twinkle: 0.25 + random() * 0.85, // radians a second: one slow breath every 5 to 25 s
         phase: random() * Math.PI * 2,
         turn: (random() - 0.5) * 0.12,
         drift: 10 + random() * 26,
@@ -77,8 +78,8 @@ type Trail = { x: number; y: number; vx: number; vy: number; born: number; size:
 type Shooting = { x: number; y: number; vx: number; vy: number; born: number; box: Box };
 
 /**
- * The landing page's stardust: one canvas fixed over the whole page, drawn about 60 times a second
- * while the tab is visible. Specks and dotted four-point stars twinkle, turn and drift, nearer ones
+ * The landing page's stardust: one canvas fixed over the whole page, drawn once per display frame
+ * while the tab is visible. Every movement follows the clock, so it is the same at 60 or 120 Hz. Specks and dotted four-point stars twinkle, turn and drift, nearer ones
  * move more with scroll, they are light over dark sections and dark over pale ones, and they fade
  * out wherever text or a control sits. Now and then a shooting star crosses a dark section. With a
  * mouse, specks step aside from the pointer and a short trail follows it. With reduced motion the
@@ -157,14 +158,14 @@ export function StarLayer() {
 
     let frame = 0;
     let last = 0;
-    let since = 0;
+    let measured = 0;
     const draw = (now: number) => {
       const dt = last ? Math.min(64, now - last) : 16;
       last = now;
       const t = still ? 0 : now / 1000;
       const top = scrollY;
-      if (++since > 30) {
-        since = 0;
+      if (now - measured > STARDUST.measure) {
+        measured = now;
         measure();
       }
       dark = [...document.querySelectorAll(DARK)].map((element) => element.getBoundingClientRect());
@@ -187,15 +188,20 @@ export function StarLayer() {
           const dy = y - py;
           const distance = Math.hypot(dx, dy);
           const push = distance < 90 && distance > 0 ? (1 - distance / 90) * 10 : 0;
-          speck.ox += ((push ? (dx / distance) * push : 0) - speck.ox) * 0.12;
-          speck.oy += ((push ? (dy / distance) * push : 0) - speck.oy) * 0.12;
+          speck.ox = approach(speck.ox, push ? (dx / distance) * push : 0, dt, STARDUST.push);
+          speck.oy = approach(speck.oy, push ? (dy / distance) * push : 0, dt, STARDUST.push);
           x += speck.ox;
           y += speck.oy;
         }
         const target = isClear(x, y, top) ? 1 : 0;
-        speck.seen = still ? target : speck.seen + (target - speck.seen) * 0.15;
+        speck.seen = still ? target : approach(speck.seen, target, dt, STARDUST.clear);
         if (speck.seen < 0.02) continue;
-        const shimmer = still ? 0.8 : 0.55 + 0.45 * Math.sin(t * speck.twinkle + speck.phase);
+        // Two slow waves of different lengths, so no two specks breathe alike
+        const shimmer = still
+          ? 0.8
+          : 0.55 +
+            0.3 * Math.sin(t * speck.twinkle + speck.phase) +
+            0.15 * Math.sin(t * speck.twinkle * 0.37 + speck.phase * 2.3);
         colour(inDark(x, y), speck.alpha * shimmer * speck.seen);
         if (speck.kind === 0) {
           dot(x, y, speck.size);
@@ -269,17 +275,17 @@ export function StarLayer() {
             context.restore();
           }
         }
-        // The pointer's trail: soft specks that fade within half a second
+        // The pointer's trail: soft specks that fade out gently, quickly at first and then slowly
         for (let i = trail.length - 1; i >= 0; i--) {
           const speck = trail[i];
-          const age = (now - speck.born) / 500;
+          const age = (now - speck.born) / STARDUST.trail;
           if (age >= 1) {
             trail.splice(i, 1);
             continue;
           }
           speck.x += speck.vx * dt;
           speck.y += speck.vy * dt;
-          colour(inDark(speck.x, speck.y), (1 - age) * 0.7);
+          colour(inDark(speck.x, speck.y), (1 - age) * (1 - age) * 0.7);
           dot(speck.x, speck.y, speck.size * (1 - age * 0.5));
         }
       }

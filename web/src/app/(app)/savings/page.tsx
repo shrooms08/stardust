@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AccountStatus } from "@/components/account-status";
 import { RollingFigure } from "@/components/figure";
 import { SavingsHero, SavingsHistory } from "@/components/savings-view";
+import { Handover } from "@/components/handover";
 import { SavingsSkeleton } from "@/components/skeletons";
 import { WithdrawSheet } from "@/components/withdraw-sheet";
 import { useAccount } from "@/hooks/use-account";
@@ -20,11 +21,13 @@ export default function SavingsPage() {
       <h1 className="sr-only">Savings</h1>
       <div className="hero-gap" />
       <AccountStatus />
-      {savings && history ? (
-        <Loaded wallet={address} savings={savings} history={history} />
-      ) : (
-        <SavingsSkeleton />
-      )}
+      <Handover ready={Boolean(savings && history)}>
+        {savings && history ? (
+          <Loaded wallet={address} savings={savings} history={history} />
+        ) : (
+          <SavingsSkeleton />
+        )}
+      </Handover>
     </>
   );
 }
@@ -40,7 +43,13 @@ function Loaded(props: { wallet: string; savings: Savings; history: History }) {
       <SavingsHero
         stage={moment.stage}
         flare={moment.flare}
-        total={<RollingFigure id="savings" value={savings.kept} from={moment.from} />}
+        total={
+          <RollingFigure
+            id="savings"
+            value={moment.rolling || moment.from === undefined ? savings.kept : moment.from}
+            from={moment.from}
+          />
+        }
         empty={empty}
         roundUps={savings.roundUps}
         currentValue={savings.currentValue}

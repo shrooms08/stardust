@@ -185,9 +185,9 @@ button:disabled {
 .shop,
 .press {
   transition:
-    transform 80ms var(--ease-out),
-    opacity var(--fast),
-    background-color var(--fast);
+    transform var(--t-micro) var(--ease-enter),
+    opacity var(--t-micro) var(--ease-enter),
+    background-color var(--t-micro) var(--ease-enter);
 }
 .btn:active:not(:disabled),
 .rnd:active,
@@ -261,7 +261,7 @@ button:disabled {
   inset: 0;
   width: 100%;
   height: 100%;
-  transition: opacity 0.6s;
+  transition: opacity var(--t-large) var(--ease-move);
 }
 .star .core {
   position: absolute;
@@ -269,8 +269,8 @@ button:disabled {
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%);
   transition:
-    opacity 0.6s,
-    transform 0.6s var(--ease-out);
+    opacity var(--t-large) var(--ease-move),
+    transform var(--t-large) var(--ease-move);
 }
 .star .halo {
   position: absolute;
@@ -280,8 +280,8 @@ button:disabled {
   filter: blur(20px);
   opacity: 0;
   transition:
-    opacity 0.6s,
-    transform 0.6s var(--ease-out);
+    opacity var(--t-large) var(--ease-move),
+    transform var(--t-large) var(--ease-move);
 }
 .star .orbit {
   position: absolute;
@@ -343,7 +343,9 @@ button:disabled {
   color: var(--dim-pale);
 }
 /* A rolling digit (components/figure.tsx). Every column is as wide as the widest digit's ink, with the
-   digit centred: tabular figures, which DM Sans lacks. The strip steps through whole digits. */
+   digit centred: tabular figures, which DM Sans lacks. The column clips its strip, so while it rolls a
+   digit can only pass through its own column, and at rest the strip sits exactly on one digit. The
+   columns roll one after another from the right. */
 .roll {
   display: inline-block;
   position: relative;
@@ -358,12 +360,33 @@ button:disabled {
   inset: 0 0 auto 0;
   text-align: center;
   transform: translateY(calc(var(--digit) * -1em));
-  transition: transform 600ms steps(var(--steps, 1), jump-end);
-  transition-delay: calc(var(--place) * 40ms);
+  transition: transform var(--t-roll) var(--ease-move);
+  transition-delay: calc(var(--place) * var(--stagger-roll));
 }
 .roll .strip > span {
   display: block;
   height: 1em;
+}
+/* While a figure gains or loses a digit: the leading digit going away sits just left of the figure,
+   taking no room, and fades as it rolls to 0; a new one fades in as it rolls up */
+.rollset {
+  display: inline-block;
+  position: relative;
+  transition: transform var(--t-roll) var(--ease-move);
+}
+.roll-gone {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  white-space: nowrap;
+}
+.rollset .r-hidden,
+.rollset .r-hide {
+  opacity: 0;
+}
+.rollset .r-show,
+.rollset .r-hide {
+  transition: opacity var(--t-roll) var(--ease-move);
 }
 
 /* Skeletons */

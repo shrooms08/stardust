@@ -22,13 +22,14 @@
   --r-pill: 999px;
   --float: 0 12px 40px rgba(21, 21, 23, 0.14);
 
-  --fast: 120ms;
-  --base: 240ms;
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  /* The landing page's entrances use --ease-out. Its pops and the magnetic button use this gentle
-     spring (4% overshoot). */
-  --spring: linear(
+  /* Motion. lib/motion.ts holds the same values (lib/motion.test.ts keeps them equal), and nothing
+     else on the site sets a time or a curve. Arrivals use --ease-enter, travel --ease-move, and exits
+     --ease-exit at about two thirds of their entrance. */
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  /* Only the landing page's small pops and its magnetic button overshoot, by 4% */
+  --ease-pop: linear(
     0,
     0.081,
     0.258,
@@ -52,8 +53,58 @@
     0.999,
     1
   );
-  --enter: 600ms;
-  --stagger: 70ms;
+  --t-micro: 220ms;
+  --t-micro-exit: 140ms;
+  --t-small: 420ms;
+  --t-small-exit: 270ms;
+  --t-medium: 600ms;
+  --t-medium-exit: 390ms;
+  --t-large: 960ms;
+  --t-large-exit: 620ms;
+  --t-show: 1700ms;
+  --t-roll: 700ms;
+  --t-morph: 450ms;
+  --t-tick: 600ms;
+  --t-hold: 250ms;
+  --t-colour-wait: 100ms;
+  --t-pulse: 900ms;
+  --t-press-hold: 1200ms;
+  --t-progress: 1200ms;
+  --t-progress-wait: 25000ms;
+  --t-burst-specks: 900ms;
+  --t-burst-flare-at: 850ms;
+  --t-burst-flare: 900ms;
+  --t-dissolve: 700ms;
+  --t-scroll: 1000ms;
+  --t-cover-wait: 250ms;
+  --t-cover: 200ms;
+  --t-safety-wait: 7000ms;
+  --t-safety: 300ms;
+  --stagger-items: 120ms;
+  --stagger-roll: 45ms;
+  --stagger-speck: 30ms;
+  --loop-swirl: 160s;
+  --loop-orbit: 48s;
+  --loop-arms: 360s;
+  --loop-pulse: 1.4s;
+  --loop-breathe: 2s;
+  --loop-busy: 1s;
+  /* With reduced motion the site keeps its earlier, plain timings: fades only */
+  --reduced-press: 120ms;
+  --reduced-appear: 200ms;
+  --reduced-menu: 240ms;
+  --reduced-fade: 400ms;
+  --reduced-reveal: 500ms;
+  --reduced-star: 600ms;
+  --reduced-fill: 240ms;
+  --reduced-hold-back: 200ms;
+  --reduced-hold: 1200ms;
+  --reduced-progress: 1200ms;
+  --reduced-progress-wait: 25s;
+  --reduced-curve: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --reduced-plain: ease-out;
+  --reduced-ease: ease;
+  --reduced-colour-wait: 60ms;
 
   --bar: calc(32px + env(safe-area-inset-top, 0px));
 }

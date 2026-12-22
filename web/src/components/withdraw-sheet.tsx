@@ -32,6 +32,7 @@ export function WithdrawSheet({ open, onClose }: { open: boolean; onClose: () =>
     <Sheet
       open={open}
       label="Withdraw"
+      size={`${state.status} ${everything} ${working && (withdrawal.approved || finishing)} ${withdrawal.formError ?? ""}`}
       onClose={working ? null : close}
       // The button that was held down says what to do next, so it has to stay readable.
       passkey={working && !withdrawal.approved && !finishing ? (everything ? "behind" : "on-top") : null}
@@ -66,7 +67,7 @@ export function WithdrawSheet({ open, onClose }: { open: boolean; onClose: () =>
                 </div>
               </div>
               {working && (withdrawal.approved || finishing) ? (
-                <ProgressBar complete={finishing} />
+                <ProgressBar complete={finishing} from="Now confirm with your fingerprint" />
               ) : (
                 <HoldButton
                   heldText="Now confirm with your fingerprint"
@@ -103,7 +104,7 @@ export function WithdrawSheet({ open, onClose }: { open: boolean; onClose: () =>
                 {withdrawal.formError ?? `Worth now ${formatMoney(savings?.currentValue ?? 0n)}`}
               </p>
               {working && (withdrawal.approved || finishing) ? (
-                <ProgressBar complete={finishing} />
+                <ProgressBar complete={finishing} from="Withdraw" />
               ) : (
                 <button className="btn block first" aria-busy={working} disabled={working}>
                   Withdraw
